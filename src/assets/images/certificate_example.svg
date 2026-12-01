@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="100%" height="100%">
+  <!-- Фон (светло-бежевый) -->
+  <rect width="100%" height="100%" fill="#F7F4EB" />
+
+  <!-- Левая область с изображением -->
+  <rect x="25" y="25" width="270" height="350" fill="#E9E5D8" />
+
+  <!-- Иконка "Изображение" по центру левой области -->
+  <g transform="translate(135, 170)">
+    <!-- Внешняя рамка -->
+    <rect x="0" y="0" width="50" height="45" rx="6" fill="none" stroke="#C5BEAE" stroke-width="2.5" />
+    <!-- Солнце (кружок) -->
+    <circle cx="15" cy="14" r="4" fill="none" stroke="#C5BEAE" stroke-width="2.5" />
+    <!-- Горы (ломаная линия) -->
+    <path d="M 4 40 L 20 22 L 32 30 L 46 14 L 46 40 Z" fill="none" stroke="#C5BEAE" stroke-width="2.5" stroke-linejoin="round" />
+  </g>
+
+  <!-- Правая область с текстом (скелетоны) -->
+  <g>
+    <!-- Верхняя длинная линия -->
+    <rect x="310" y="155" width="200" height="8" rx="4" fill="#DCD6C8" />
+    <!-- Вторая линия (короче) -->
+    <rect x="310" y="173" width="130" height="8" rx="4" fill="#E9E5D8" />
+
+    <!-- Темный блок (заголовок) -->
+    <rect x="310" y="193" width="150" height="14" rx="7" fill="#615C52" />
+
+    <!-- Четвертая линия (длинная) -->
+    <rect x="310" y="219" width="170" height="8" rx="4" fill="#DCD6C8" />
+    <!-- Пятая линия (короткая) -->
+    <rect x="310" y="237" width="115" height="8" rx="4" fill="#E9E5D8" />
+  </g>
+
+  <!-- Кружок в правом верхнем углу -->
+  <circle cx="562" cy="26" r="11" fill="#B38B4D" />
+
+  <!-- Шахматный паттерн в правом нижнем углу -->
+  <defs>
+    <pattern id="checkerboard" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#F7F4EB" />
+      <rect width="5" height="5" fill="#A8A39A" />
+      <rect x="5" y="5" width="5" height="5" fill="#A8A39A" />
+    </pattern>
+  </defs>
+
+  <!-- Рамка и заливка паттерна -->
+  <rect x="550" y="342" width="22" height="22" fill="url(#checkerboard)" stroke="#A8A39A" stroke-width="1" />
+</svg>

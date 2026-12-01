@@ -1,0 +1,58 @@
+export const LiveChartMockData = [
+  {
+    conservative: 1500,
+    optimistic: 1500,
+    label: '2026',
+    optimal: 1500,
+    year: 0,
+  },
+  {
+    conservative: 1450,
+    optimistic: 1550,
+    label: '2027',
+    optimal: 1500,
+    year: 1,
+  },
+  {
+    conservative: 1350,
+    optimistic: 1550,
+    label: '2028',
+    optimal: 1450,
+    year: 2,
+  },
+  {
+    conservative: 1500,
+    optimistic: 1650,
+    label: '2029',
+    optimal: 1550,
+    year: 3,
+  },
+  {
+    conservative: 1450,
+    optimistic: 1700,
+    label: '2030',
+    optimal: 1500,
+    year: 4,
+  },
+  {
+    conservative: 1350,
+    optimistic: 1800,
+    label: '2031',
+    optimal: 1600,
+    year: 5,
+  },
+  {
+    conservative: 1400,
+    optimistic: 1800,
+    label: '2032',
+    optimal: 1550,
+    year: 6,
+  },
+  {
+    conservative: 1450,
+    optimistic: 1900,
+    label: '2033',
+    optimal: 1600,
+    year: 7,
+  },
+];

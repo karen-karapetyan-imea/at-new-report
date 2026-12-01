@@ -1,0 +1,307 @@
+import { LockSimpleIcon, EyeSlashIcon, LinkIcon } from '@phosphor-icons/react';
+import { Typography, Checkbox, Switch, Box } from '@mui/material';
+import DoneIcon from '@mui/icons-material/Done';
+import { ReactNode } from 'react';
+
+import { useSingleVerificationContext } from '/src/Contexts/SingleVerificationContext';
+import { useArtyContext } from '/src/Contexts/ArtyContext';
+import { NewColors } from '/src/globalStyles/colors';
+
+type OptionsType = {
+  description: string;
+  icon: ReactNode;
+  label: string;
+  value: string;
+};
+
+const ShowingTypeOptions = [
+  {
+    description: 'Keep it private. You can share it later.',
+    icon: <LockSimpleIcon size={16} />,
+    label: 'Only me',
+    value: 'ONLY_ME',
+  },
+  {
+    description: 'Share it by link or QR code with collectors and galleries.',
+    label: 'Anyone with the link',
+    icon: <LinkIcon size={16} />,
+    value: 'ANYONE_WITH_LINK',
+  },
+];
+
+export const YourCertificateSection = () => {
+  const { isMobile } = useArtyContext();
+  const { setStep4Data, step4Data } = useSingleVerificationContext();
+
+  const handleChangeTrackingType = (value: string) => {
+    setStep4Data({ ...step4Data, certVisibility: value });
+  };
+
+  const handleChangeShowArtworkImage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setStep4Data({
+      ...step4Data,
+      showArtworkImage: event.target.checked,
+      imageDisplayPermissionAccepted: false,
+    });
+  };
+
+  const handleKeepImagePrivate = () => {
+    setStep4Data({ ...step4Data, showArtworkImage: false });
+  };
+
+  const handleChangeShowSalePrice = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setStep4Data({ ...step4Data, showSalePrice: event.target.checked });
+  };
+
+  const handleChange = () => {
+    setStep4Data({
+      ...step4Data,
+      imageDisplayPermissionAccepted: !step4Data?.imageDisplayPermissionAccepted,
+    });
+  };
+
+  return (
+    <Box sx={{ borderTop: `1px solid ${NewColors().borderColor}`, pt: '16px', mt: '16px' }}>
+      <Typography
+        sx={{
+          fontWeight: 500,
+        }}
+      >
+        Your certificate
+      </Typography>
+      <Typography
+        sx={{
+          fontSize: 14,
+        }}
+        color={NewColors().textSecondary}
+      >
+        These choices apply once the sale is approved. You can change them at any time afterwards.
+      </Typography>
+      <Box
+        sx={{
+          backgroundColor: NewColors().cardBackground + 50,
+          border: `1px solid #6b728038`,
+          borderRadius: '16px',
+          padding: '12px',
+          mt: '16px',
+        }}
+      >
+        <Typography>Who can open it</Typography>
+        <Box
+          sx={{
+            borderBottom: `1px solid ${NewColors().borderColor}`,
+            flexDirection: isMobile ? 'column' : 'row',
+            gap: isMobile ? '6px' : '12px',
+            display: 'flex',
+            mt: '12px',
+            mb: '16px',
+            pb: '16px',
+          }}
+        >
+          {ShowingTypeOptions.map((option: OptionsType) => {
+            const isChosen = step4Data?.certVisibility === option.value;
+            return (
+              <Box
+                sx={{
+                  '&:hover': {
+                    boxShadow: `0px 0px 10px 0px ${NewColors().primary + 50}`,
+                    border: `1px solid ${NewColors().primary}`,
+                  },
+                  backgroundColor: isChosen ? NewColors().primary + 20 : NewColors().mineBackground,
+                  border: isChosen ? `1px solid ${NewColors().primary}` : `1px solid #6b728038`,
+                  transition: 'box-shadow 0.3s,border 0.3s',
+                  cursor: isChosen ? 'default' : 'pointer',
+                  boxShadow: '0px 0px 10px 0px #6b728038',
+                  height: isMobile ? '64px' : '78px',
+                  width: isMobile ? '100%' : '50%',
+                  borderRadius: '16px',
+                  position: 'relative',
+                  alignItems: 'center',
+                  padding: '12px',
+                  display: 'flex',
+                  gap: '16px',
+                }}
+                onClick={() => {
+                  handleChangeTrackingType(option.value);
+                }}
+                key={option.value}
+              >
+                <Box
+                  sx={{
+                    width: isMobile ? '100%' : 'calc(100% - 50px)',
+                    flexDirection: 'column',
+                    display: 'flex',
+                  }}
+                >
+                  <Box sx={{ alignItems: 'center', display: 'flex', gap: '6px' }}>
+                    <Box
+                      sx={{
+                        border: `1px solid ${isChosen ? NewColors().primary : NewColors().borderColor}`,
+                        backgroundColor: isChosen ? NewColors().primary : 'transparent',
+                        height: isMobile ? '18px' : '18px',
+                        width: isMobile ? '18px' : '18px',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        borderRadius: '50%',
+                        display: 'flex',
+                      }}
+                    >
+                      {isChosen && <DoneIcon sx={{ fontSize: isMobile ? '14px' : '16px', color: 'white' }} />}
+                    </Box>
+                    {option.icon}
+                    <Typography
+                      sx={{
+                        fontSize: isMobile ? 12 : 16,
+                        userSelect: 'none',
+                        fontWeight: 500,
+                      }}
+                    >
+                      {option.label}
+                    </Typography>
+                  </Box>
+                  <Typography
+                    sx={{
+                      fontSize: isMobile ? 10 : 12,
+                      userSelect: 'none',
+                      fontWeight: 400,
+                      pl: '26px',
+                    }}
+                    color={NewColors().textSecondary}
+                  >
+                    {option.description}
+                  </Typography>
+                </Box>
+              </Box>
+            );
+          })}
+        </Box>
+
+        <Box sx={{ display: 'flex', gap: '12px' }}>
+          <Switch
+            slotProps={{ input: { 'aria-label': 'controlled' } }}
+            onChange={handleChangeShowArtworkImage}
+            checked={step4Data.showArtworkImage}
+          />
+          <Box>
+            <Typography
+              sx={{
+                fontWeight: 500,
+              }}
+            >
+              Show artwork image on my certificate and QR page
+            </Typography>
+            <Typography
+              sx={{
+                fontSize: 14,
+              }}
+              color={NewColors().textSecondary}
+            >
+              If turned off, the image stays private to the review process. Showing it helps people recognise
+              the artwork linked to this sale.
+            </Typography>
+            {step4Data.showArtworkImage && (
+              <Box
+                sx={{
+                  backgroundColor: NewColors().cardBackground + 50,
+                  border: `1px solid #6b728038`,
+                  borderRadius: '10px',
+                  padding: '12px',
+                  mt: '12px',
+                }}
+              >
+                <Box
+                  sx={{ alignItems: 'flex-start', cursor: 'pointer', display: 'flex', gap: '6px' }}
+                  onClick={handleChange}
+                >
+                  <Checkbox checked={step4Data.imageDisplayPermissionAccepted || false} />
+                  <Typography
+                    sx={{
+                      userSelect: 'none',
+                      fontWeight: 400,
+                      fontSize: 14,
+                    }}
+                  >
+                    I have the necessary rights or permission to allow ArtyTraders to display this image on
+                    the sale certificate and its online page.
+                  </Typography>
+                </Box>
+                <Typography
+                  sx={{
+                    fontWeight: 400,
+                    fontSize: 14,
+                    mt: '12px',
+                  }}
+                  color={NewColors().textSecondary}
+                >
+                  Using a photo someone else took, such as a gallery photographer? Check that you have their
+                  permission first.
+                </Typography>
+
+                <Box
+                  sx={{
+                    color: NewColors().textSecondary,
+                    alignItems: 'center',
+                    display: 'flex',
+                    gap: '6px',
+                    mt: '12px',
+                  }}
+                >
+                  <EyeSlashIcon color={NewColors().textSecondary} size={16} />
+
+                  <Typography
+                    sx={{
+                      '&:hover': { color: 'white' },
+                      transition: 'color 0.3s ease',
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                      color: 'inherit',
+                      fontWeight: 500,
+                      fontSize: 14,
+                    }}
+                    onClick={handleKeepImagePrivate}
+                    component={'span'}
+                  >
+                    Keep image private
+                  </Typography>
+                </Box>
+              </Box>
+            )}
+          </Box>
+        </Box>
+
+        <Box
+          sx={{
+            borderTop: `1px solid ${NewColors().borderColor}`,
+            display: 'flex',
+            gap: '12px',
+            mt: '12px',
+            pt: '12px',
+          }}
+        >
+          <Switch
+            slotProps={{ input: { 'aria-label': 'controlled' } }}
+            onChange={handleChangeShowSalePrice}
+            checked={step4Data.showSalePrice}
+          />
+          <Box>
+            <Typography
+              sx={{
+                fontWeight: 500,
+              }}
+            >
+              Show the sale price
+            </Typography>
+            <Typography
+              sx={{
+                fontSize: 14,
+              }}
+              color={NewColors().textSecondary}
+            >
+              If turned off, the certificate confirms the sale without showing the amount.
+            </Typography>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
+};

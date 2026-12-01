@@ -1,0 +1,505 @@
+html,
+body,
+div,
+span,
+applet,
+object,
+iframe,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+blockquote,
+pre,
+a,
+abbr,
+acronym,
+address,
+big,
+cite,
+code,
+del,
+dfn,
+em,
+img,
+ins,
+kbd,
+q,
+s,
+samp,
+strike,
+small,
+strong,
+sub,
+sup,
+tt,
+var,
+b,
+u,
+i,
+center,
+dl,
+dt,
+dd,
+ol,
+ul,
+li,
+fieldset,
+form,
+label,
+legend,
+table,
+caption,
+tbody,
+tfoot,
+thead,
+tr,
+th,
+td,
+article,
+aside,
+canvas,
+details,
+embed,
+figure,
+figcaption,
+footer,
+header,
+hgroup,
+menu,
+nav,
+output,
+ruby,
+section,
+summary,
+time,
+mark,
+audio,
+video {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 100%;
+  font: inherit;
+  vertical-align: baseline;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* HTML5 display-role reset for older browsers */
+article,
+aside,
+details,
+figcaption,
+figure,
+footer,
+header,
+hgroup,
+menu,
+nav,
+section {
+  display: block;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  *:focus,
+  *:focus-visible {
+    outline: none;
+  }
+}
+
+body {
+  font-family: 'Inter', Arial, Helvetica, sans-serif !important;
+  font-display: swap;
+  line-height: 1;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+blockquote,
+q {
+  quotes: none;
+}
+
+blockquote:before,
+blockquote:after,
+q:before,
+q:after {
+  content: '';
+  content: none;
+}
+
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+li::marker {
+  color: #cbd5e1;
+}
+
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: #b2101000;
+  transition: background-color 5000s ease-in-out 0s;
+  box-shadow: inset 0 0 20px 20px #00c51000;
+}
+
+input:-webkit-autofill {
+  -webkit-box-shadow: none !important;
+  -webkit-text-fill-color: var(--mui-palette-text-secondary) !important;
+}
+
+::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+  border-radius: 8px;
+  background-color: transparent;
+}
+
+::-webkit-scrollbar-track {
+  border-radius: 8px;
+  background-color: color-mix(in srgb, var(--mui-palette-primary-main) 25%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  cursor: pointer;
+}
+
+::-webkit-scrollbar-track:hover {
+  border: 0px solid transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  cursor: pointer;
+  background-color: var(--mui-palette-primary-main);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border: 0px solid transparent;
+  background-color: color-mix(in srgb, var(--mui-palette-primary-main) 85%, white);
+}
+
+.StripeElement,
+.card_holder {
+  display: block;
+  margin: 5px 0 10px 0;
+  padding: 10px 14px;
+  font-size: 1em;
+  font-family: 'Inter' !important;
+  border: 1px solid var(--mui-palette-borderColor);
+  outline: 0;
+  color: var(--mui-palette-text-secondary);
+  border-radius: 8px;
+  background: transparent;
+}
+
+.card_holder {
+  color: var(--mui-palette-text-secondary);
+  font-size: 14px;
+  font-family: 'Inter' !important;
+  border: 1px solid var(--mui-palette-borderColor);
+}
+
+.card_holder::placeholder {
+  color: color-mix(in srgb, var(--mui-palette-borderColor) 25%, transparent);
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.card_holder:focus {
+  border: 1px solid var(--mui-palette-primary-main);
+}
+
+.StripeElement--focus {
+  border: 1px solid var(--mui-palette-primary-main);
+}
+
+.StripeElement.IdealBankElement,
+.StripeElement.FpxBankElement,
+.StripeElement.PaymentRequestButton {
+  padding: 0;
+}
+
+.StripeElement.PaymentRequestButton {
+  height: 40px;
+}
+
+.stripe_element_title {
+  font-size: 12px;
+}
+
+@keyframes arty-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arty-fade-up {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-fade-down {
+  from {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-scale-in {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes arty-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes arty-pulse-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* A forward wizard step comes in from the right, a step back from the left. */
+@keyframes arty-slide-left {
+  from {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-slide-right {
+  from {
+    transform: translateX(-28px);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.14);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arty-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes arty-burst-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* 125.664 is the circumference of a MUI CircularProgress arc of thickness 4. */
+@keyframes arty-ring-draw {
+  from {
+    stroke-dashoffset: 125.664px;
+  }
+}
+
+@keyframes arty-sheen {
+  from {
+    transform: translateX(-130%);
+  }
+  to {
+    transform: translateX(130%);
+  }
+}
+
+/* CommonModal is centred with a translate, so its keyframes have to keep it. */
+@keyframes arty-modal-in {
+  from {
+    transform: translate(-50%, calc(-50% + 18px)) scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes arty-modal-out {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(0.97);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-dialog-in {
+  from {
+    transform: translateY(18px) scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes arty-dialog-out {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-loader-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes arty-loader-rotate-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes arty-loader-pulse {
+  0%,
+  100% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes arty-toast-in {
+  from {
+    transform: translate3d(0, 16px, 0) scale(0.97);
+    opacity: 0;
+  }
+}
+
+@keyframes arty-toast-out {
+  to {
+    transform: translate3d(-16px, 0, 0);
+    opacity: 0;
+  }
+}
+
+.Toastify .arty-toast-enter {
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-name: arty-toast-in;
+  animation-duration: 0.28s;
+}
+
+.Toastify .arty-toast-exit {
+  animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  animation-name: arty-toast-out;
+  animation-duration: 0.2s;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-duration: 0.3s;
+}
+
+/* Toastify closes a toast when its progress bar animation ends, so that bar must keep its duration. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *:not(.Toastify__progress-bar),
+  *:not(.Toastify__progress-bar)::before,
+  *:not(.Toastify__progress-bar)::after {
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

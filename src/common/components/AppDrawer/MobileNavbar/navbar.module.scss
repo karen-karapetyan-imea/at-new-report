@@ -1,0 +1,36 @@
+.navItem,
+.collapseItemParent {
+  & p,
+  svg {
+    color: var(--mui-palette-text-secondary);
+    path {
+      fill: var(--mui-palette-text-secondary);
+    }
+  }
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-grow: 1;
+  margin: 0px 10px;
+  border-radius: 0px;
+  transition: background-color 0.18s ease;
+}
+
+.selectedNavItem {
+  background-color: transparent;
+  & p {
+    font-weight: 500;
+  }
+  & p,
+  svg {
+    color: var(--mui-palette-primary-main);
+    path {
+      fill: var(--mui-palette-primary-main);
+    }
+  }
+}
+
+.selectedNavItem:hover {
+  border: none;
+}
