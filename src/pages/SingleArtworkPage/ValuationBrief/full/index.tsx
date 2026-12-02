@@ -1,6 +1,5 @@
 /**
- * The full valuation under the brief: the report's sections grouped by the summary's four questions
- * (plus the work itself), each group with its finding and each section with a one-line takeaway.
+ * The full valuation groups evidence by question and presents the summary before the outlook.
  */
 import { ReactNode } from 'react';
 
@@ -25,13 +24,13 @@ type Finding = { c: string; t: string } | null;
 
 const findingsOf = (data: BriefData): Record<string, Finding> => {
   const { positive: pos, risks: neg } = data.signals;
-  const grp = (s: { group: string; topic: string }) => (s.topic === 'Standing' ? 'artist' : s.group);
   return Object.fromEntries(
     REPORT_GROUPS.map((g) => {
       if (!g.group) return [g.id, null];
-      const p = pos.filter((s) => grp(s) === g.group).length;
-      const n = neg.filter((s) => grp(s) === g.group).length;
-      const f = n && p ? { t: `${p} positive · ${n} negative`, c: 'f-mixed' } : n ? { t: `${n} negative`, c: 'f-against' } : p ? { t: `${p} positive`, c: 'f-for' } : { t: 'Nothing stands out', c: 'f-even' };
+      const p = pos.filter((s) => s.group === g.group).length;
+      const n = neg.filter((s) => s.group === g.group).length;
+      const risk = `${n} ${n === 1 ? 'risk' : 'risks'}`;
+      const f = n && p ? { t: `${p} positive · ${risk}`, c: 'f-mixed' } : n ? { t: risk, c: 'f-against' } : p ? { t: `${p} positive`, c: 'f-for' } : { t: 'No signals', c: 'f-even' };
       return [g.id, f];
     }),
   );
@@ -40,10 +39,6 @@ const findingsOf = (data: BriefData): Record<string, Finding> => {
 /** One line under each section's title: what it shows, from the data. */
 const takeawaysOf = (d: any, data: BriefData, possessive: string): Record<string, string> => {
   const T: Record<string, string> = {};
-  const fa = d.artistOverview?.facts || {};
-  const born = fa.born ? [fa.born.year && `Born ${fa.born.year}`, fa.born.place && `${fa.born.year ? 'in' : 'Born in'} ${fa.born.place}`].filter(Boolean).join(' ') : '';
-  const ov = [born, fa.lives && `lives and works in ${fa.lives}`].filter(Boolean).join('; ');
-  if (ov) T['Artist Overview'] = `${ov[0].toUpperCase()}${ov.slice(1)}.`;
   const comps: any[] = d.similarArtworksSameArtist?.comparables || [];
   if (comps.length) {
     const top = comps.slice(0, 12);
@@ -61,7 +56,7 @@ const takeawaysOf = (d: any, data: BriefData, possessive: string): Record<string
   if (mi && api) T.Market = `${mi.artistMarketContext?.career_stage} market, index ${mi.ami}/100; demand ${String(api.demand_label).toLowerCase()} against the market, volatility ${String(api.volatility_label).toLowerCase()}.`;
   const cd: any[] = d.pricePrediction?.chartData || [];
   const r5 = cd[Math.min(5, cd.length - 1)];
-  if (r5) T['Price Outlook'] = `Expected around ${usdShort(r5.optimal)} in five years, most likely ${usdShort(r5.conservative)}–${usdShort(r5.optimistic)}.`;
+  if (r5) T['Price Prediction'] = `Expected around ${usdShort(r5.optimal)} in five years, most likely ${usdShort(r5.conservative)}–${usdShort(r5.optimistic)}.`;
   return T;
 };
 
@@ -76,7 +71,7 @@ const Group = ({ children, finding, g }: { g: (typeof REPORT_GROUPS)[number]; ch
   </section>
 );
 
-export const FullReport = ({ possessive, image, data, d }: { possessive: string; data: BriefData; image: string; d: any }) => {
+export const FullReport = ({ possessive, image, data, d, summary }: { possessive: string; data: BriefData; image: string; d: any; summary: ReactNode }) => {
   const M = useM();
   const f = findingsOf(data);
   const T = takeawaysOf(d, data, possessive);
@@ -89,7 +84,7 @@ export const FullReport = ({ possessive, image, data, d }: { possessive: string;
           <div>
             <p className="eyebrow">Continue reading</p>
             <h2 id="full-h">The full valuation</h2>
-            <p>The evidence, grouped by the four questions above.</p>
+            <p>The evidence behind the valuation, organized by question.</p>
           </div>
           <nav aria-label="Sections of the full valuation">
             <ul className="sec-index">
@@ -107,7 +102,7 @@ export const FullReport = ({ possessive, image, data, d }: { possessive: string;
       </section>
       <div className={M ? 'm' : undefined} id="full">
         <Group finding={f.artist} g={G.artist}>
-          <ArtistOverview sources={data.overview.sources} facts={d.artistOverview?.facts} items={data.overview.items} take={T['Artist Overview']} galleries={galleries} />
+          <ArtistOverview sources={data.overview.sources} facts={d.artistOverview?.facts} items={data.overview.items} galleries={galleries} />
           <ExhibitionHistory take={T['Exhibition History']} d={d} />
           <ArticlesInterviews take={T['Articles & interviews']} items={data.articles} d={d} />
           <MarketChannels channels={data.marketChannels} />
@@ -124,12 +119,13 @@ export const FullReport = ({ possessive, image, data, d }: { possessive: string;
         <Group finding={f.market} g={G.market}>
           <MarketSection riskReasons={data.riskReasons} take={T.Market} d={d} />
         </Group>
+        {summary}
         <Group finding={{ t: 'Outlook, not a signal', c: 'f-even' }} g={G.next}>
-          <PriceOutlook take={T['Price Outlook']} d={d} />
+          <PriceOutlook take={T['Price Prediction']} d={d} />
         </Group>
         <NextSteps />
         <p className="back">
-          <a href="#vb-top">Back to the findings ↑</a>
+          <a href="#vb-top">Back to the summary ↑</a>
         </p>
       </div>
     </SourcePopProvider>

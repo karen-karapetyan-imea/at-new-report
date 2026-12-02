@@ -12,7 +12,7 @@ import { BoxShadowStyles } from '/src/constants';
 
 type Props = {
   setOpenModal: Dispatch<SetStateAction<boolean>>;
-  artwork: ArtworkType;
+  artwork: Pick<ArtworkType, 'title' | 'artist_name' | 's3_image_url'>;
 };
 
 export const RequestModalContent = ({ setOpenModal, artwork }: Props) => {

@@ -6,13 +6,13 @@
 import { CSSProperties, ReactNode, useState } from 'react';
 
 import { SectionHeader, ShowMoreBar, YearLabels, SectionBox, NoInfo, Icon, Pill } from './shared';
-import { BreakdownBar, type BarPart } from './BreakdownBar';
+import { BreakdownPie, type BreakdownPart } from './BreakdownPie';
 import { byNewest, fmtDate, useM, A, C } from './util';
 import { rkA, rkB } from '../ramp';
 
 type Filter = { v: number | string; k: string };
 
-// Order sets the bar, the legend and the shade (darkest = most credible); an array, so key sorting
+// Order sets the chart, the legend and the shade (darkest = most credible); an array, so key sorting
 // can't reshuffle the shades
 const SOURCE_ORDER = ['recognised_press', 'press', 'institution', 'blog', 'other'];
 const SOURCE_NAME: Record<string, string> = { recognised_press: 'Recognised press', institution: 'Institution', press: 'Press', other: 'Other', blog: 'Blog' };
@@ -39,7 +39,6 @@ const LANG: Record<string, string> = {
   nl: 'Dutch',
 };
 const LIMIT = 5;
-const dimOf = (k: string) => (k === 'undated' ? 'year' : k);
 const yearOf = (a: any) => {
   const m = String(a.published_date || '').match(/^(\d{4})/);
   return m ? Number(m[1]) : null;
@@ -67,20 +66,19 @@ export const ArticlesInterviews = ({ items, take, d }: { take?: string; items: a
 
   const act = Object.values(F);
   const one = (a: any, x: Filter) =>
-    x.k === 'src' ? a.source_type === x.v : x.k === 'kind' ? a.type === x.v : x.k === 'year' ? yearOf(a) === x.v : x.k === 'undated' ? !yearOf(a) : true;
-  const listFor = (k: string) => it.filter((a) => act.every((x) => dimOf(x.k) === dimOf(k) || one(a, x)));
+    x.k === 'src' ? a.source_type === x.v : x.k === 'kind' ? a.type === x.v : x.k === 'year' ? yearOf(a) === x.v : true;
+  const listFor = (k: string) => it.filter((a) => act.every((x) => x.k === k || one(a, x)));
   const isOn = (k: string, v: number | string) => {
-    const x = F[dimOf(k)];
-    return !!x && x.k === k && x.v === v;
+    const x = F[k];
+    return x?.v === v;
   };
-  const dim = (k: string, v: number | string) => !!F[dimOf(k)] && !isOn(k, v);
-  const cross = (k: string) => act.some((x) => dimOf(x.k) !== dimOf(k));
+  const dim = (k: string, v: number | string) => !!F[k] && !isOn(k, v);
+  const cross = (k: string) => act.some((x) => x.k !== k);
   const toggle = (k: string, v: number | string) =>
     setF((prev) => {
       const next = { ...prev };
-      const dk = dimOf(k);
-      if (next[dk] && next[dk].k === k && next[dk].v === v) delete next[dk];
-      else next[dk] = { k, v };
+      if (next[k]?.v === v) delete next[k];
+      else next[k] = { k, v };
       return next;
     });
   const fxFor =
@@ -95,7 +93,7 @@ export const ArticlesInterviews = ({ items, take, d }: { take?: string; items: a
     });
   const cnt = (fn: (a: any) => boolean) => it.filter(fn).length;
   const cntIn = (k: string, fn: (a: any) => boolean) => listFor(k).filter(fn).length;
-  const label = (x: Filter) => (x.k === 'src' ? SOURCE[x.v as string]?.l : x.k === 'kind' ? `${KIND[x.v as string]}s` : x.k === 'year' ? `${x.v}` : 'without a date');
+  const label = (x: Filter) => (x.k === 'src' ? SOURCE[x.v as string]?.l : x.k === 'kind' ? `${KIND[x.v as string]}s` : `${x.v}`);
 
   // publication years
   const yrs: Record<number, number> = {};
@@ -113,43 +111,34 @@ export const ArticlesInterviews = ({ items, take, d }: { take?: string; items: a
   const years: number[] = [];
   if (ys.length) for (let y = Math.min(...ys); y <= Math.max(...ys); y++) years.push(y);
   const maxN = Math.max(1, ...Object.values(yrs));
-  const undated = cnt((a) => !yearOf(a));
   const fxYear = fxFor('year');
   const yearsCol = years.length ? (
-    <>
-      <div style={{ gridTemplateColumns: `repeat(${years.length},minmax(0,1fr))`, display: 'grid', columnGap: 3, rowGap: 4 }}>
-        {years.map((y, i) => {
-          const n = yrs[y] || 0;
-          const m = yrsF[y] || 0;
-          const style: CSSProperties = {
-            backgroundColor: n ? (crY ? A('var(--r1)', '40') : 'var(--r1)') : C.border,
-            height: n ? `${Math.max(6, (n / maxN) * 48)}px` : '2px',
-            opacity: crY && n && !m ? 0.5 : undefined,
-            borderRadius: '3px 3px 0 0',
-            position: 'relative',
-            overflow: 'hidden',
-            gridColumn: i + 1,
-            alignSelf: 'end',
-            gridRow: 1,
-          };
-          return n ? (
-            <div title={`${y}: ${crY ? `${m} of ` : ''}${n} · click to filter`} key={y} {...fxYear(y, style)}>
-              {crY && m > 0 && <div style={{ height: `${(m / n) * 100}%`, background: 'var(--r1)', position: 'absolute', bottom: 0, right: 0, left: 0 }} />}
-            </div>
-          ) : (
-            <div style={style} key={y} />
-          );
-        })}
-        <div style={{ gridColumn: 1, gridRow: 1, height: 48 }} />
-        <YearLabels isOn={(y) => isOn('year', y)} years={years} labelPx={22} size={9} row={2} short />
-      </div>
-      {undated > 0 && (
-        <span {...fxFor('undated')(1, { textDecoration: 'underline dotted', fontSize: 11, marginTop: 6, color: C.ts })}>
-          {crY ? `${cntIn('year', (a) => !yearOf(a))} of ` : ''}
-          {undated} without a date
-        </span>
-      )}
-    </>
+    <div style={{ gridTemplateColumns: `repeat(${years.length},minmax(0,1fr))`, display: 'grid', columnGap: 3, rowGap: 4 }}>
+      {years.map((y, i) => {
+        const n = yrs[y] || 0;
+        const m = yrsF[y] || 0;
+        const style: CSSProperties = {
+          backgroundColor: n ? (crY ? A('var(--r1)', '40') : 'var(--r1)') : C.border,
+          height: n ? `${Math.max(6, (n / maxN) * 48)}px` : '2px',
+          opacity: crY && n && !m ? 0.5 : undefined,
+          borderRadius: '3px 3px 0 0',
+          position: 'relative',
+          overflow: 'hidden',
+          gridColumn: i + 1,
+          alignSelf: 'end',
+          gridRow: 1,
+        };
+        return n ? (
+          <div title={`${y}: ${crY ? `${m} of ` : ''}${n} · click to filter`} key={y} {...fxYear(y, style)}>
+            {crY && m > 0 && <div style={{ height: `${(m / n) * 100}%`, background: 'var(--r1)', position: 'absolute', bottom: 0, right: 0, left: 0 }} />}
+          </div>
+        ) : (
+          <div style={style} key={y} />
+        );
+      })}
+      <div style={{ gridColumn: 1, gridRow: 1, height: 48 }} />
+      <YearLabels isOn={(y) => isOn('year', y)} years={years} labelPx={22} size={9} row={2} short />
+    </div>
   ) : null;
 
   const rec = cnt((a) => a.source_type === 'recognised_press');
@@ -168,16 +157,21 @@ export const ArticlesInterviews = ({ items, take, d }: { take?: string; items: a
       <p style={{ fontSize: 13, color: C.ts, margin: 0 }}>{detail}</p>
     </div>
   );
-  const rule = <div style={M ? { background: C.border, height: 1 } : { background: C.border, width: 1 }} />;
-  const column = (title: string, inner: ReactNode, grow = 1) => (
-    <div style={{ minWidth: M ? '100%' : 0, flexDirection: 'column', display: 'flex', flex: grow, gap: 10 }}>
-      <p style={{ fontWeight: 600, fontSize: 12, color: C.tp, margin: 0 }}>{title}</p>
-      {inner}
+  const chart = (title: string, k: 'src' | 'kind', parts: BreakdownPart[]) => (
+    <div className="press-breakdown">
+      <p>{title}</p>
+      <BreakdownPie
+        parts={parts}
+        isDimmed={(v) => dim(k, v)}
+        onToggle={(v) => toggle(k, v)}
+        isOn={(v) => isOn(k, v)}
+        cross={cross(k)}
+      />
     </div>
   );
-  const srcParts: BarPart[] = SOURCE_ORDER.map((k) => ({ m: cntIn('src', (a) => a.source_type === k), n: cnt((a) => a.source_type === k), l: SOURCE[k].l, c: SOURCE[k].c, v: k }));
+  const srcParts: BreakdownPart[] = SOURCE_ORDER.map((k) => ({ m: cntIn('src', (a) => a.source_type === k), n: cnt((a) => a.source_type === k), l: SOURCE[k].l, c: SOURCE[k].c, v: k }));
   const kindKeys = Object.keys(KIND);
-  const kindParts: BarPart[] = kindKeys.map((k, i) => ({ m: cntIn('kind', (a) => a.type === k), n: cnt((a) => a.type === k), c: rkB(i, kindKeys.length), l: `${KIND[k]}s`, v: k }));
+  const kindParts: BreakdownPart[] = kindKeys.map((k, i) => ({ m: cntIn('kind', (a) => a.type === k), n: cnt((a) => a.type === k), c: rkB(i, kindKeys.length), l: `${KIND[k]}s`, v: k }));
 
   const shown = it.filter((a) => act.every((x) => one(a, x))).sort(byNewest((a: any) => a.published_date));
   const main = act.length ? shown : shown.filter((a) => a.source_type !== 'other');
@@ -232,10 +226,16 @@ export const ArticlesInterviews = ({ items, take, d }: { take?: string; items: a
 
   return (
     <SectionBox>
-      <SectionHeader info="Select any part of the summary (a bar, a legend item, a year) to filter the list; select it again to clear it." desc="Media Intelligence Report" title="Articles & interviews" take={take} />
+      <SectionHeader info="Select a year, chart slice, or legend item to filter the list. Select it again to clear the filter." desc="Media Intelligence Report" title="Articles & interviews" take={take} />
       <div style={{ padding: M ? '0 12px 12px' : '0 24px 16px' }}>
         <div style={{ padding: M ? 12 : '20px 24px', backgroundColor: C.card, flexDirection: 'column', gap: M ? 14 : 18, display: 'flex' }} className="bs">
-          <div style={{ flexDirection: M ? 'column' : 'row', alignItems: 'stretch', gap: M ? 16 : 32, display: 'flex' }}>
+          {yearsCol && (
+            <div className="press-published">
+              <p>Published</p>
+              {yearsCol}
+            </div>
+          )}
+          <div className="press-summary-details">
             {kpi(it.length, 'articles and interviews', `${ints} interview${ints === 1 ? '' : 's'} · ${it.length - ints} article${it.length - ints === 1 ? '' : 's'}`, {
               onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && setF({}),
               title: 'Show everything',
@@ -244,7 +244,6 @@ export const ArticlesInterviews = ({ items, take, d }: { take?: string; items: a
               role: 'button',
               tabIndex: 0,
             })}
-            {rule}
             {kpi(
               <>
                 {rec}
@@ -254,20 +253,8 @@ export const ArticlesInterviews = ({ items, take, d }: { take?: string; items: a
               rec ? `from recognised outlet${rec === 1 ? '' : 's'}` : why,
               { title: 'How well serious outlets cover the artist, judged on the whole list, not on single articles' },
             )}
-            {yearsCol && (
-              <>
-                {rule}
-                <div style={{ justifyContent: 'flex-end', flexDirection: 'column', display: 'flex', minWidth: 0, flex: 1, gap: 8 }}>
-                  <p style={{ fontWeight: 600, fontSize: 12, color: C.tp, margin: 0 }}>Published</p>
-                  {yearsCol}
-                </div>
-              </>
-            )}
-          </div>
-          <div style={{ background: C.border, height: 1 }} />
-          <div style={{ flexWrap: M ? 'wrap' : undefined, gap: M ? 16 : 32, display: 'flex' }}>
-            {column(`Source · ${ai.prioritySourcePercent ?? 0}% recognised outlets`, <BreakdownBar isOn={(v) => isOn('src', v)} cross={cross('src')} fx={fxFor('src')} parts={srcParts} />, 2)}
-            {column('Kind', <BreakdownBar isOn={(v) => isOn('kind', v)} cross={cross('kind')} fx={fxFor('kind')} parts={kindParts} />, 1)}
+            {chart(`Source · ${ai.prioritySourcePercent ?? 0}% recognised outlets`, 'src', srcParts)}
+            {chart('Kind', 'kind', kindParts)}
           </div>
         </div>
       </div>

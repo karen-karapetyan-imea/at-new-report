@@ -8,11 +8,11 @@ const SECTIONS = [
   { id: 'vb-description', label: 'Artwork Description' },
   { id: 'vb-price', label: 'Price Valuation' },
   { id: 'vb-tracking', label: 'LiveTracking' },
-  { id: 'vb-top', label: 'Summary', title: 'Valuation summary' },
   { id: 'full-start', label: 'Full valuation', title: 'The full valuation' },
-  ...REPORT_GROUPS.filter(({ id }) => id !== 'work').map(({ id, short, title }) => ({
-    id: `g-${id}`, label: short, title,
-  })),
+  ...REPORT_GROUPS.filter(({ id }) => id !== 'work').flatMap(({ id, short, title }) => [
+    ...(id === 'next' ? [{ id: 'vb-top', label: 'Summary', title: 'Valuation summary' }] : []),
+    { id: `g-${id}`, label: short, title },
+  ]),
   { id: 'g-act', label: 'Next steps', title: 'What you can do next' },
 ];
 

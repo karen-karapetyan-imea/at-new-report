@@ -1,6 +1,5 @@
 /* Valuation brief: the report page's styles, scoped to .vb (ported from the report artifact, 2026-11-27). Dark tokens follow the app's theme via data-vb-theme. */
-/* Layout: a brief. A soft clay card holds the verdict (price, range, weight of evidence); beside it
-   four questions, each opening with its findings, then the evidence; the report's 13 sections follow as appendices. *//* Colours, one job each and the same in both themes: teal = act and explore (links, buttons, ranked bars, as a ramp),
+/* Report layout and valuation summary. *//* Colours, one job each and the same in both themes: teal = act and explore (links, buttons, ranked bars, as a ramp),
    gold = the price, green = supports it / good, red = weighs against / bad, warm neutrals = everything else.
    Midnight Ink: warm paper with a deep navy column; ink blue (the column's family) for actions, ochre for the price: green #11B886 for what supports the price,
    amber #F59E0B for the price and highlights, #EF4770 for risks, indigo #6366F1 as the third rank colour;
@@ -18,48 +17,18 @@
 .vb *{box-sizing:border-box}
 .vb{margin:0;color:var(--ink);font:16px/1.6 var(--sans)}
 .vb a{color:inherit}
-.vb .wrap{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);min-height:100vh;max-width:1360px;margin:0 auto}
-@media (max-width:880px){.vb .wrap{grid-template-columns:1fr}}
 .vb .eyebrow{font:400 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0}/* verdict column (first version) */
 
-.vb .verdict{background:var(--verdict);color:var(--verdict-ink);padding-block:32px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:28px}
-@media (min-width:881px){.vb .verdict-in{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px)}}
-@media (max-width:880px){.vb .verdict{padding-right:max(20px,env(safe-area-inset-right,0px));padding-left:max(20px,env(safe-area-inset-left,0px))}}
-.vb .verdict .eyebrow{color:var(--verdict-muted)}
-.vb .work{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;margin:18px 0 26px}
-.vb .work img{width:88px;height:88px;object-fit:cover;border-radius:2px;display:block;box-shadow:0 0 0 1px var(--vl1)}
-.vb .work h1{font:400 22px/1.15 var(--display);margin:0 0 4px;text-wrap:balance}
-.vb .work p{margin:0;font-size:13px;color:var(--verdict-muted)}
-.vb .price{font:400 clamp(52px,7vw,76px)/1 var(--display);letter-spacing:-.01em;margin:6px 0 2px;font-variant-numeric:lining-nums}
-.vb .range{font:400 14px/1.4 var(--mono);color:var(--verdict-muted);margin:0}
-.vb .strip{margin:26px 0 6px}
-.vb .strip svg{display:block;width:100%;height:auto;overflow:visible}
-.vb .strip-note{font-size:12px;color:var(--verdict-muted);margin:0;line-height:1.5}
-.vb .balance{margin-top:28px;padding-top:20px;border-top:1px solid var(--vl1)}
-.vb .bal-row{display:flex;gap:3px;height:12px;margin:10px 0 10px}
-.vb .bal-row span{border-radius:1px;transform-origin:left;animation:grow .8s cubic-bezier(.2,.7,.2,1) backwards}
-.vb .bal-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
-.vb .bal-legend b{font:400 22px/1 var(--display);margin-right:5px}
-.vb .conf{margin-top:22px;font-size:13px;color:var(--verdict-muted);line-height:1.5}
-.vb .conf b{color:var(--verdict-ink);font-weight:600}
-.vb .to-q{display:flex;flex-direction:column;gap:2px;margin-top:24px;padding:0;list-style:none}
-.vb .to-q a{display:flex;justify-content:space-between;gap:10px;text-decoration:none;font-size:13px;padding:7px 0;border-top:1px solid var(--vl1);color:var(--verdict-ink)}
-.vb .to-q a span:last-child{font-family:var(--mono);font-size:12px;color:var(--verdict-muted)}
-.vb .to-q a:hover span:first-child,.vb .to-q a:focus-visible span:first-child{text-decoration:underline}
-.vb main.argue{padding-block:32px 64px;padding-right:max(24px,env(safe-area-inset-right,0px));padding-left:40px}
-@media (max-width:880px){.vb main.argue{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}/* argument column (first version's layout, in the soft palette) */
+.vb .summary-questions{display:grid;gap:16px;min-width:0;margin-top:24px}
+.vb .valuation-summary .summary-findings{font:400 15px/1.5 var(--serif);color:var(--muted);margin:0}
+@media (max-width:600px){.vb .summary-questions{gap:12px;margin-top:12px}}
 
-.vb main{min-width:0}
-.vb .lede{max-width:62ch;margin:0 0 34px}
-.vb .lede h2{font:400 clamp(28px,3.4vw,40px)/1.12 var(--display);margin:8px 0 10px;text-wrap:balance}
-.vb .lede p{margin:0;color:var(--muted);font:400 16px/1.6 var(--serif)}
 .vb .mock{display:inline-block;font:400 10px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--against);border:1px dashed currentColor;padding:1px 6px;border-radius:3px;vertical-align:middle}
-.vb .q{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;margin-bottom:22px;scroll-margin-top:16px;animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards}
-.vb .q:nth-of-type(2){animation-delay:.08s}.vb .q:nth-of-type(3){animation-delay:.16s}.vb .q:nth-of-type(4){animation-delay:.24s}
-.vb .q-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:22px 24px 14px;border-bottom:1px solid var(--rule)}
-@media (max-width:560px){.vb .q-head{grid-template-columns:auto minmax(0,1fr);padding:18px 16px 12px}.vb .q-head .finding{grid-column:1/-1}}
-.vb .q-num{font:400 40px/1 var(--display);color:var(--soft)}
-.vb .q-head h3{font:400 24px/1.2 var(--display);margin:0;text-wrap:balance}
+.vb .q{background:var(--sheet);border:1px solid var(--rule);border-radius:6px;scroll-margin-top:var(--report-anchor-offset)}
+.vb .q-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--rule)}
+.vb .q-head h3{font:400 28px/1.15 var(--display);margin:0}
+.vb .q-head p{font:400 15px/1.5 var(--serif);color:var(--muted);margin:0}
+@media (max-width:560px){.vb .q-head{flex-direction:column;padding:14px 16px}}
 .vb .finding{font:400 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:6px 9px;border-radius:3px;white-space:nowrap}
 .vb .f-for{color:var(--for);background:color-mix(in srgb,var(--for) 12%,transparent)}
 .vb .f-against{color:var(--against);background:color-mix(in srgb,var(--against) 12%,transparent)}
@@ -94,7 +63,7 @@
 .vb .chart svg{display:block;width:100%;height:auto;overflow:visible}
 .vb .chart text{font-family:var(--mono)}
 .vb .apx-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.vb .apx-links a{font:400 12px/1 var(--mono);text-decoration:none;color:var(--ink);border:1px solid var(--rule);padding:8px 10px;border-radius:3px;background:var(--sheet)}
+.vb .apx-links a{font:400 12px/1.4 var(--mono);text-decoration:none;color:var(--ink);border:1px solid var(--rule);padding:8px 10px;border-radius:3px;background:var(--sheet)}
 .vb .apx-links a:hover,.vb .apx-links a:focus-visible{border-color:var(--muted)}
 .vb .museums{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;padding:0;list-style:none}
 .vb .museums li{font-size:13px;border:1px solid var(--rule);padding:4px 9px;border-radius:3px;background:var(--sheet)}
@@ -124,8 +93,8 @@
 .vb #full [style*="var(--display)"]{font-weight:400!important}/* Caslon Display has one weight: no faux bold */   
 .vb #full p{scroll-margin-top:84px}
 .vb #full .new{display:none}
-.vb #full p{margin:0}
-.vb #full a{text-decoration:none;color:inherit}
+.vb #full p:not(.valuation-summary p){margin:0}
+.vb #full a:not(.valuation-summary a){text-decoration:none;color:inherit}
 .vb .bs{box-shadow:0 1px 0 var(--border),0 10px 30px -18px var(--shadow);border:1px solid var(--border);border-radius:4px}
 .vb .u:hover{text-decoration:underline}
 .vb .hov{transition:box-shadow .3s,border-color .3s}
@@ -191,6 +160,40 @@
 .vb .bio-sources li{display:grid;grid-template-columns:24px minmax(0,1fr);font-size:13px;overflow-wrap:anywhere}
 .vb .bio-source-number{color:var(--act);font-variant-numeric:tabular-nums}
 .vb .bio-source-domain{color:var(--muted);font-size:11px}
+.vb .ex-pie{display:grid;justify-items:center;gap:8px;min-width:0}
+.vb .ex-pie-chart{display:block;width:min(100%,140px);height:auto}
+.vb .ex-pie-slice{cursor:pointer;stroke:var(--sheet);stroke-width:1;stroke-linejoin:round}
+.vb .ex-pie-legend{
+  display:flex;justify-self:stretch;flex-wrap:wrap;gap:4px 6px;
+  list-style:none;margin:0;padding:0;min-width:0;
+}
+.vb .ex-pie-legend button{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 7px;
+  border:1px solid transparent;border-radius:6px;background:transparent;
+  color:var(--muted);font:400 12px/1.45 var(--sans);text-align:start;cursor:pointer;
+}
+.vb .ex-pie-legend button[aria-pressed="true"]{
+  color:var(--ink);background:var(--panel);border-color:var(--rule);
+}
+.vb .ex-pie-legend button:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+.vb .ex-pie-legend i{width:8px;height:8px;border-radius:50%;flex:none}
+.vb .ex-pie-count{font-variant-numeric:tabular-nums;white-space:nowrap}
+.vb .ex-pie-count b{color:var(--ink)}
+.vb .ex-pie-slice[data-dimmed="true"],.vb .ex-pie-legend button[data-dimmed="true"]{opacity:.45}
+.vb .ex-pie-slice:hover,.vb .ex-pie-legend button:hover,.vb .ex-pie-legend button:focus-visible{opacity:1}
+.vb .ex-pie-legend button:hover{border-color:var(--rule)}
+.vb .ex-pie-empty{font-size:12px;color:var(--muted)}
+.vb .press-published,.vb .press-breakdown{display:grid;gap:8px;min-width:0}
+.vb .press-published > p,.vb .press-breakdown > p{font-size:12px;font-weight:600}
+.vb .press-published{padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.vb .press-summary-details{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1.15fr);
+  gap:16px 24px;align-items:start;
+}
+.vb .press-summary-details .kpi-click{cursor:pointer}
+.vb .press-summary-details .kpi-click:focus-visible{outline:2px solid var(--act);outline-offset:3px}
+@media (max-width:1000px){.vb .press-summary-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.vb .press-summary-details{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){
   .vb .bio-overview-content{padding:0 12px 12px}
   .vb .bio-topics{padding:0 12px}
@@ -202,7 +205,7 @@
 .vb .rows>div{border-bottom:1px solid var(--border)}
 .vb .rows>div:last-child{border-bottom:0}
 .vb .ir-src.hl{background:color-mix(in srgb,var(--primary) 12.5%,transparent)}
-@media (prefers-reduced-motion:reduce){.vb .expand,.vb .aimg,.vb .hov{transition:none}}/* ---------- the hand-off: the verdict column spreads into a full-width band, then the report follows */
+@media (prefers-reduced-motion:reduce){.vb .expand,.vb .aimg,.vb .hov{transition:none}}/* ---------- Full valuation introduction */
 
 .vb .handoff{position:relative;max-width:1360px;margin:0 auto;color:var(--verdict-ink);scroll-margin-top:0}
 .vb .handoff::before{content:"";position:absolute;inset:0;background:var(--verdict)}
@@ -219,7 +222,7 @@
   @media (min-width:881px) and (prefers-reduced-motion:no-preference){
     .vb .handoff::before{animation:spread linear both;animation-timeline:view();animation-range:entry 0% cover 38%}
     .vb .handoff-in{animation:surface linear both;animation-timeline:view();animation-range:entry 30% cover 42%}
-    .vb #full>*{animation:surface linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+    .vb #full>:not(.valuation-summary){animation:surface linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
   }
 }
 @keyframes spread{from{clip-path:inset(0 calc(100% - 400px) 0 0)}to{clip-path:inset(0 0 0 0)}}
@@ -348,7 +351,7 @@
 .vb .fig.money b{color:var(--price)}
 .vb .fig span{margin-top:0;font-size:13px;line-height:1.45;color:var(--muted)}/* on the dark column the findings' colours are the lighter ones */
 
-.vb .verdict,.vb .handoff,.vb .minibar{--for:var(--vfor);--against:var(--vagainst);--even:var(--veven)}/* links: teal (sky blue in dark mode), apart from green, which means "good"; buttons with their own fill keep theirs */
+.vb .handoff,.vb .minibar{--for:var(--vfor);--against:var(--vagainst);--even:var(--veven)}/* links: teal (sky blue in dark mode), apart from green, which means "good"; buttons with their own fill keep theirs */
 
 .vb #full a[href^="http"]:not([style*="background"]),.vb #bio-pop a,.vb #full .bio-cite a,.vb #full .ir-cite a{color:var(--act)!important}
 .vb #full .ir-cite a:hover,.vb #full .bio-cite a:hover{background:color-mix(in srgb,var(--act) 12%,transparent)}/* tags on artwork images: a quiet dark label, the listing type as a dot */
@@ -398,12 +401,20 @@
 @container (max-width:540px){.vb .mc-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.vb .mc-content{padding:0 12px 12px;gap:12px}}
 @media (max-width:600px){.vb .vb-social-panel{margin-inline:12px}}
-/* question cards: one row per finding, its number and the names behind it beside it */
-
-.vb .ev-rows{display:flex;flex-direction:column}
-.vb .ev-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(96px,.55fr) minmax(0,1fr);gap:4px 24px;align-items:center;padding:20px 24px}
-.vb .ev-row.r-for{background:color-mix(in srgb,var(--for) var(--tint),transparent)}
-.vb .ev-row.r-against{background:color-mix(in srgb,var(--against) var(--tint),transparent)}
+/* Valuation signals and their supporting evidence */
+.vb .signal-positive{--signal-color:var(--for)}
+.vb .signal-risk{--signal-color:var(--against)}
+.vb .signal-group h4{display:flex;align-items:center;gap:8px;margin:0;padding:9px 24px;background:color-mix(in srgb,var(--signal-color) var(--tint),transparent);color:var(--signal-color);font:600 13px/1.4 var(--sans)}
+.vb .signal-group h4 span{margin-inline-start:auto;font:400 12px/1.4 var(--mono)}
+.vb .signal-group+.signal-group,.vb .ev-context:not(:empty){border-top:1px solid var(--rule)}
+.vb .signal-empty{padding:14px 24px;color:var(--muted);font:400 14px/1.5 var(--sans);margin:0}
+.vb .signal-note{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--rule);border-left:2px solid var(--price);border-radius:6px;background:var(--sheet);margin-top:16px;padding:14px 18px}
+.vb .signal-note svg{flex:none;color:var(--price);margin-top:1px}
+.vb .signal-note h3{font:600 13px/1.5 var(--sans);margin:0 0 3px}
+.vb .signal-note p{font:400 13px/1.55 var(--sans);color:var(--muted);margin:0;max-width:90ch}
+.vb .ev-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(88px,.65fr) minmax(0,1fr);gap:4px 20px;align-items:center;padding:16px 24px}
+.vb .er-claim:only-child{grid-column:1/-1}
+.vb .ev-row:not(:has(.er-detail))>.er-fig,.vb .ev-row:not(:has(.er-fig))>.er-detail{grid-column:2/-1}
 .vb .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .vb .ev-row+.ev-row{border-top:1px solid var(--rule)}
 .vb .er-topic{display:block;font:400 11px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -425,16 +436,14 @@
 .vb .ev-foot{padding:4px 24px 20px}
 @media (max-width:760px){
   .vb .ev-row{grid-template-columns:minmax(0,1fr);padding:16px}
-  .vb .er-fig{display:flex;align-items:baseline;gap:10px;margin-top:6px}.vb .er-fig span{margin-top:0}
-  .vb .er-also,.vb .ev-extra,.vb .ev-foot{padding-left:16px;padding-right:16px}
-  .vb .q-head .finding{justify-self:start}}/* Acquire: outlined, so a grid of cards is not a wall of solid buttons */
+  .vb .ev-row:not(:has(.er-detail))>.er-fig,.vb .ev-row:not(:has(.er-fig))>.er-detail{grid-column:auto}
+  .vb .er-fig{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;margin-top:6px}.vb .er-fig span{margin-top:0}
+  .vb .signal-group h4,.vb .signal-empty,.vb .er-also,.vb .ev-extra,.vb .ev-foot{padding-left:16px;padding-right:16px}
+}/* Acquire: outlined, so a grid of cards is not a wall of solid buttons */
 
 .vb .btn.btn-ghost{background:transparent!important;border:1px solid var(--act)!important;color:var(--act)!important;transition:background .15s,color .15s}
 .vb .btn.btn-ghost:hover{background:var(--act-fill)!important;border-color:var(--act-fill)!important;color:#FBF4E8!important}
 .vb a:focus-visible,.vb summary:focus-visible{outline:2px solid var(--price);outline-offset:3px;border-radius:2px}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
-@keyframes grow{from{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){.vb .q,.vb .bal-row span{animation:none}}
 
 /* the ⓘ beside a section title and the note it opens */
 .vb .sh-info{display:inline-flex;vertical-align:3px;margin-left:8px;padding:3px;border:0;border-radius:50%;background:transparent;color:var(--soft);cursor:pointer}

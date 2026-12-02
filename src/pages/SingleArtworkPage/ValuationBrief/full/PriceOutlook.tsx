@@ -1,5 +1,5 @@
 /**
- * 10. Price outlook: today and in 2, 5 and 10 years, then the chart: the likely range as a band, the
+ * 10. Price Prediction: today and in 2, 5 and 10 years, then the chart: the likely range as a band, the
  * expected line (the art market's typical yearly change) and today's valuation as a dashed line.
  */
 import { CSSProperties } from 'react';
@@ -57,7 +57,7 @@ export const PriceOutlook = ({ take, d }: { take?: string; d: any }) => {
     <SectionBox>
       <SectionHeader
         desc={`Where works like this typically drift over 10 years; the expected line follows the art market (+${pp.growthRatePercent ?? 0.5}% a year)`}
-        title="Price outlook"
+        title="Price Prediction"
         take={take}
       />
       <div style={{ padding: M ? '0 12px 12px' : '0 24px 24px', flexDirection: 'column', display: 'flex', gap: 16 }}>
@@ -95,7 +95,7 @@ export const PriceOutlook = ({ take, d }: { take?: string; d: any }) => {
             </span>
           </div>
           <div className="chart">
-            <svg aria-label={`Price outlook to ${cd[cd.length - 1].label}: expected line and likely range`} viewBox={`0 0 ${W} ${H}`} role="img">
+            <svg aria-label={`Price Prediction to ${cd[cd.length - 1].label}: expected line and likely range`} viewBox={`0 0 ${W} ${H}`} role="img">
               {ticks.map((v) => (
                 <g key={v}>
                   <line stroke="var(--border)" strokeOpacity={0.6} x2={W - R} y1={y(v)} y2={y(v)} x1={L} />

@@ -22,6 +22,7 @@ const KeyValue = ({ label, value }: { value: unknown; label: string; }) => (
 type Props = {
   priceLabel: string;
   badgeColor: string;
+  footer?: ReactNode;
   byline?: string;
   match?: number;
   height: number;
@@ -30,7 +31,7 @@ type Props = {
   w: any;
 };
 
-export const ArtworkCard = ({ priceLabel, badgeColor, byline, height, badge, match, price, w }: Props) => {
+export const ArtworkCard = ({ priceLabel, badgeColor, byline, footer, height, badge, match, price, w }: Props) => {
   const src = imageOf(w);
   const medium = cap(w.medium_en || w.medium) || '-';
   const link = typeof w.source === 'string' && /^https?:/.test(w.source) ? w.source : '';
@@ -66,6 +67,7 @@ export const ArtworkCard = ({ priceLabel, badgeColor, byline, height, badge, mat
         <KeyValue value={w.size} label="Size" />
         <KeyValue label={priceLabel} value={price} />
         {w.year != null && <KeyValue value={w.year} label="Year" />}
+        {footer && <div style={{ marginTop: 'auto', paddingTop: 12 }}>{footer}</div>}
       </div>
     </div>
   );

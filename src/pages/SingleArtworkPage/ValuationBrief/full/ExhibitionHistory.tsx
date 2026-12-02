@@ -6,6 +6,7 @@
 import { CSSProperties, ReactNode, useState } from 'react';
 
 import { SectionHeader, ShowMoreBar, YearLabels, SectionBox, NoInfo, Pill } from './shared';
+import { BreakdownPie } from './BreakdownPie';
 import { byNewest, useM, A, C } from './util';
 import { rkA, rkB, rkC } from '../ramp';
 
@@ -163,52 +164,22 @@ export const ExhibitionHistory = ({ take, d }: { take?: string; d: any }) => {
       </div>
     ) : null;
 
-    const bar = (k: string, raw: Part[]) => {
-      const parts = raw.map((p) => ({ ...p, m: listFor(k).filter((e) => (k === 'prestige' ? (e.prestige || 'standard') === p.v : k === 'tier' ? e.venueTier === p.v : typeOf(e) === p.v)).length }));
-      const tot = parts.reduce((a, p) => a + p.n, 0) || 1;
-      const cr = cross(k);
+    const pie = (k: string, raw: Part[]) => {
+      const counts = new Map<Part['v'], number>();
+      for (const exhibition of listFor(k)) {
+        const value = k === 'prestige'
+          ? exhibition.prestige || 'standard'
+          : k === 'tier' ? exhibition.venueTier : typeOf(exhibition);
+        counts.set(value, (counts.get(value) ?? 0) + 1);
+      }
       return (
-        <>
-          <div style={{ backgroundColor: C.border, overflow: 'hidden', borderRadius: 5, display: 'flex', height: 10, gap: 2 }}>
-            {parts
-              .filter((p) => p.n)
-              .map((p) => (
-                <div title={`${p.l}: ${cr ? `${p.m} of ` : ''}${p.n} · click to filter`} key={String(p.v)} {...fx(k, p.v, { background: cr ? A(p.c, '40') : p.c, width: `${(p.n / tot) * 100}%`, position: 'relative', minWidth: 4 })}>
-                  {cr && p.m > 0 && <div style={{ width: `${(p.m / p.n) * 100}%`, position: 'absolute', background: p.c, bottom: 0, left: 0, top: 0 }} />}
-                </div>
-              ))}
-          </div>
-          <div style={{ flexWrap: 'wrap', display: 'flex', gap: '4px 6px', marginTop: 10 }}>
-            {parts
-              .filter((p) => p.n)
-              .map((p) => (
-                <div
-                  key={`l${String(p.v)}`}
-                  {...fx(k, p.v, {
-                    backgroundColor: isOn(k, p.v) ? A(p.c, '20') : 'transparent',
-                    opacity: cr && !p.m ? 0.4 : undefined,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    padding: '3px 8px',
-                    borderRadius: 6,
-                    fontSize: 12,
-                    gap: 6,
-                  })}
-                >
-                  <span style={{ borderRadius: '50%', background: p.c, flex: 'none', height: 8, width: 8 }} />
-                  <span style={{ fontWeight: isOn(k, p.v) ? 600 : 400, color: isOn(k, p.v) ? C.tp : C.ts }}>{p.l}</span>
-                  {cr ? (
-                    <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      <b>{p.m}</b>
-                      <span style={{ color: C.ts }}> / {p.n}</span>
-                    </span>
-                  ) : (
-                    <b style={{ fontVariantNumeric: 'tabular-nums' }}>{p.n}</b>
-                  )}
-                </div>
-              ))}
-          </div>
-        </>
+        <BreakdownPie
+          parts={raw.map((part) => ({ ...part, m: counts.get(part.v) ?? 0 }))}
+          isDimmed={(value) => dim(k, value)}
+          onToggle={(value) => toggle(k, value)}
+          isOn={(value) => isOn(k, value)}
+          cross={cross(k)}
+        />
       );
     };
     const column = (title: string, inner: ReactNode) => (
@@ -244,7 +215,7 @@ export const ExhibitionHistory = ({ take, d }: { take?: string; d: any }) => {
             <div style={{ flexWrap: M ? 'wrap' : undefined, gap: M ? 16 : 32, display: 'flex' }}>
               {column(
                 'How much they count',
-                bar('prestige', [
+                pie('prestige', [
                   { n: bp.major || 0, c: rkA(0, 3), v: 'major', l: 'Major' },
                   { n: bp.notable || 0, c: rkA(1, 3), v: 'notable', l: 'Notable' },
                   { n: bp.standard || 0, v: 'standard', l: 'Standard', c: rkA(2, 3) },
@@ -252,7 +223,7 @@ export const ExhibitionHistory = ({ take, d }: { take?: string; d: any }) => {
               )}
               {column(
                 'Type of show',
-                bar('type', [
+                pie('type', [
                   { n: bt.solo || 0, c: rkB(0, 6), v: 'solo', l: 'Solo' },
                   { n: bt.group || 0, c: rkB(1, 6), v: 'group', l: 'Group' },
                   { n: bt.art_fair || 0, v: 'art_fair', l: 'Art fair', c: rkB(2, 6) },
@@ -265,7 +236,7 @@ export const ExhibitionHistory = ({ take, d }: { take?: string; d: any }) => {
                 `Museum shows · ${es.institutionShows || 0}`,
                 <>
                   {es.institutionShows ? (
-                    bar('tier', [
+                    pie('tier', [
                       { n: tiers['1'] || 0, c: rkC(0, 3), l: 'Global', v: 1 },
                       { l: 'Major Institutional', n: tiers['2'] || 0, c: rkC(1, 3), v: 2 },
                       { l: 'Regional & Emerging', n: tiers['3'] || 0, c: rkC(2, 3), v: 3 },

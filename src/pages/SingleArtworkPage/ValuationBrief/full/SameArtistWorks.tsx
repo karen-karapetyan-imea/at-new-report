@@ -1,47 +1,42 @@
 /**
  * 7. The artist's similar works: up to 100 auction lots and listings ranked together, a summary
- * (count, median sale price, for sale now) with a listing-type bar that filters the grid, the cards
+ * (count, median sale price, for sale now) with a source bar that filters the grid, the cards
  * 12 at a time, and the radar map of the 12 closest.
  */
 import { ReactNode, useState } from 'react';
 
 import { SectionHeader, SectionBox, Icon } from './shared';
+import { sourceOf, SOURCES, type Source } from './artworkSources';
 import { ArtworkCard } from './ArtworkCard';
+import { useArtworkAcquisition } from './useArtworkAcquisition';
 import { median, num } from '../format';
 import { RadarMap } from './RadarMap';
 import { useM, A, C } from './util';
 import { rkA } from '../ramp';
 
-// Order sets the bar, the legend and the shade; an array, so key sorting can't reshuffle the shades
-const KIND_ORDER = ['sold', 'upcoming', 'forsale'];
-const KIND_NAME: Record<string, string> = { upcoming: 'Upcoming auction', sold: 'Sold at auction', forsale: 'For sale' };
-const KIND: Record<string, { l: string; c: string }> = Object.fromEntries(KIND_ORDER.map((k, i) => [k, { c: rkA(i, KIND_ORDER.length), l: KIND_NAME[k] }]));
 const STEP = 6;
 
 /** What the price on a card is: a sale, an auction estimate or an asking price. */
-const listingKind = (w: any) => {
+const kindOf = (w: any) => {
   const st = String(w.status || '').toLowerCase();
   const src = String(w.source || '').toLowerCase();
-  if (st.includes('sold')) return { badge: 'Sold at auction', label: 'Sale Price', col: rkA(0, 3) };
-  if (st.includes('estimate')) return { badge: 'Upcoming auction', label: 'Auction Estimate', col: rkA(1, 3) };
-  if (src === 'auction') return { label: 'Auction Estimate', badge: 'At auction', col: rkA(1, 3) };
-  return { badge: src === 'gallery' ? 'Gallery listing' : 'For sale', label: 'Asking Price', col: rkA(2, 3) };
+  if (st.includes('sold')) return 'sold';
+  if (st.includes('estimate') || src === 'auction') return 'upcoming';
+  return 'forsale';
 };
-const kindOf = (w: any) => {
-  const b = listingKind(w).badge;
-  return b === 'Sold at auction' ? 'sold' : b === 'Upcoming auction' || b === 'At auction' ? 'upcoming' : 'forsale';
-};
+const PRICE_LABEL = { sold: 'Sale Price', upcoming: 'Auction Estimate', forsale: 'Asking Price' };
 const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${Math.round(n)}`);
 
 export const SameArtistWorks = ({ center, take, d }: { center: string; take?: string; d: any }) => {
   const M = useM();
-  const [kind, setKind] = useState<null | string>(null);
+  const [selectedSource, setSelectedSource] = useState<Source | null>(null);
   const [shownN, setShownN] = useState(STEP);
+  const { acquireButton, acquisitionDialog } = useArtworkAcquisition(d.artist);
   const sa = d.similarArtworksSameArtist || {};
   const all: any[] = ((sa.comparables as any[]) || [...(sa.artworks || []), ...(sa.marketplace_comparables || [])])
-    .filter((a) => String(a.source).toLowerCase() !== 'private')
+    .filter((a) => String(a.source).trim().toLowerCase() !== 'private')
     .sort((a, b) => (b.similarity_score || 0) - (a.similarity_score || 0));
-  const list = kind ? all.filter((w) => kindOf(w) === kind) : all;
+  const list = selectedSource ? all.filter((w) => sourceOf(w.source) === selectedSource) : all;
   const n = Math.min(Math.max(shownN, STEP), list.length);
   const left = list.length - n;
 
@@ -58,18 +53,19 @@ export const SameArtistWorks = ({ center, take, d }: { center: string; take?: st
       <p style={{ fontSize: 12, color: C.ts, margin: 0 }}>{dt}</p>
     </div>
   );
-  const count = (k: string) => all.filter((w) => kindOf(w) === k).length;
-  const kinds = KIND_ORDER.filter((k) => count(k));
-  const tot = all.length || 1;
-  const pick = (k: string) => {
-    setKind(kind === k ? null : k);
+  const sources = (Object.keys(SOURCES) as Source[])
+    .map((source) => ({ source, label: SOURCES[source], count: all.filter((w) => sourceOf(w.source) === source).length }))
+    .filter(({ count }) => count > 0)
+    .map((entry, index, entries) => ({ ...entry, color: rkA(index, entries.length) }));
+  const pickSource = (source: Source) => {
+    setSelectedSource((previous) => (previous === source ? null : source));
     setShownN(STEP);
   };
-  const fxk = (k: string, style: React.CSSProperties = {}) => ({
-    onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(k)),
-    style: { opacity: kind && kind !== k ? 0.4 : 1, transition: 'opacity .2s', cursor: 'pointer', ...style },
-    'aria-pressed': kind === k,
-    onClick: () => pick(k),
+  const sourceFilterProps = (source: Source, style: React.CSSProperties = {}) => ({
+    onKeyDown: (e: React.KeyboardEvent) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pickSource(source)),
+    style: { opacity: selectedSource && selectedSource !== source ? 0.4 : 1, transition: 'opacity .2s', cursor: 'pointer', ...style },
+    'aria-pressed': selectedSource === source,
+    onClick: () => pickSource(source),
     role: 'button',
     tabIndex: 0,
   });
@@ -90,19 +86,19 @@ export const SameArtistWorks = ({ center, take, d }: { center: string; take?: st
         : 'no prices on record',
     ),
     fig(sale.length, 'for sale now', ap.length ? `median asking ${short(median(ap) || 0)}` : 'asking prices on request'),
-    <div style={{ justifyContent: 'center', flexDirection: 'column', display: 'flex', minWidth: 0 }} key="kind">
-      <p style={{ fontWeight: 600, marginBottom: 8, fontSize: 12, marginTop: 0, color: C.tp }}>Listing type</p>
+    <div style={{ justifyContent: 'center', flexDirection: 'column', display: 'flex', minWidth: 0 }} key="source">
+      <p style={{ fontWeight: 600, marginBottom: 8, fontSize: 12, marginTop: 0, color: C.tp }}>Source</p>
       <div style={{ backgroundColor: C.border, overflow: 'hidden', borderRadius: 5, display: 'flex', height: 10, gap: 2 }}>
-        {kinds.map((k) => (
-          <div title={`${KIND[k].l}: ${count(k)} · click to filter`} key={k} {...fxk(k, { width: `${(count(k) / tot) * 100}%`, background: KIND[k].c, minWidth: 4 })} />
+        {sources.map(({ source, label, count, color }) => (
+          <div title={`${label}: ${count} · click to filter`} key={source} {...sourceFilterProps(source, { flex: count, background: color, minWidth: 4 })} />
         ))}
       </div>
       <div style={{ flexWrap: 'wrap', display: 'flex', gap: '4px 6px', marginTop: 10 }}>
-        {kinds.map((k) => (
-          <div key={`l${k}`} {...fxk(k, { backgroundColor: kind === k ? A(C.secondary, '20') : 'transparent', display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 6, fontSize: 12, gap: 6 })}>
-            <span style={{ background: KIND[k].c, borderRadius: '50%', flex: 'none', height: 8, width: 8 }} />
-            <span style={{ fontWeight: kind === k ? 600 : 400, color: kind === k ? C.tp : C.ts }}>{KIND[k].l}</span>
-            <b>{count(k)}</b>
+        {sources.map(({ source, label, count, color }) => (
+          <div key={source} {...sourceFilterProps(source, { backgroundColor: selectedSource === source ? A(C.secondary, '20') : 'transparent', display: 'inline-flex', alignItems: 'center', padding: '3px 8px', borderRadius: 6, fontSize: 12, gap: 6 })}>
+            <span style={{ background: color, borderRadius: '50%', flex: 'none', height: 8, width: 8 }} />
+            <span style={{ fontWeight: selectedSource === source ? 600 : 400, color: selectedSource === source ? C.tp : C.ts }}>{label}</span>
+            <b>{count}</b>
           </div>
         ))}
       </div>
@@ -132,7 +128,7 @@ export const SameArtistWorks = ({ center, take, d }: { center: string; take?: st
 
   return (
     <SectionBox>
-      <SectionHeader info="Ranked by price, look and size against this work. Sale prices are public results and selected private transactions; asking prices can differ from what a work sells for (commissions, guarantees, unsold inventory). Select any part of the summary to filter the grid." desc="Comparable Works From the Same Artist" title="Works by the artist" take={take} />
+      <SectionHeader info="Ranked by price, look and size against this work. Sale prices are public results and selected private transactions; asking prices can differ from what a work sells for (commissions, guarantees, unsold inventory). Select a source in the chart or legend to filter the grid." desc="Comparable Works From the Same Artist" title="Current Artist Similar Artworks" take={take} />
       <div style={{ padding: M ? '0 12px 12px' : '0 24px 12px' }}>
         <div style={{ gridTemplateColumns: M ? '1fr 1fr' : 'repeat(3,minmax(0,1fr)) minmax(0,1.5fr)', padding: M ? 12 : '20px 24px', backgroundColor: C.card, rowGap: M ? 16 : 0, display: 'grid' }} className="bs">
           {cells.map((c, i) => (
@@ -151,31 +147,44 @@ export const SameArtistWorks = ({ center, take, d }: { center: string; take?: st
           ))}
         </div>
         <div style={{ alignItems: 'center', flexWrap: 'wrap', display: 'flex', marginTop: 10, gap: 10 }}>
-          {kind && (
+          {selectedSource && (
             <>
               <p style={{ fontSize: 13, color: C.ts, margin: 0 }}>
                 Showing <b style={{ color: C.tp }}>{list.length}</b> of {all.length}
               </p>
               <span
                 style={{ backgroundColor: A('var(--act)', '20'), padding: '2px 10px', color: 'var(--act)', cursor: 'pointer', fontWeight: 600, borderRadius: 6, fontSize: 12 }}
-                onKeyDown={(e) => e.key === 'Enter' && pick(kind)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pickSource(selectedSource))}
                 title="Remove this filter"
-                onClick={() => pick(kind)}
+                onClick={() => pickSource(selectedSource)}
                 role="button"
                 tabIndex={0}
               >
-                {KIND[kind].l} ✕
+                {SOURCES[selectedSource]} ✕
               </span>
             </>
           )}
         </div>
       </div>
-      <div style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', padding: M ? '0 12px 12px 12px' : '0 24px 16px 24px', columnGap: M ? 12 : 16, justifyItems: 'center', rowGap: M ? 12 : 16, gridAutoRows: '1fr', display: 'grid', width: '100%' }}>
+      <div style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', padding: M ? '0 12px 12px 12px' : '0 24px 16px 24px', columnGap: M ? 12 : 16, justifyItems: 'center', rowGap: M ? 12 : 16, gridAutoRows: '1fr', display: 'grid', width: '100%' }}>
         {list.slice(0, n).map((w, i) => {
-          const lk = listingKind(w);
-          return <ArtworkCard price={w.price || 'Price on request'} match={w.similarity_score} key={`${w.title}-${i}`} priceLabel={lk.label} badgeColor={lk.col} badge={lk.badge} height={250} w={w} />;
+          const source = sourceOf(w.source);
+          return (
+            <ArtworkCard
+              price={w.price || 'Price on request'}
+              match={w.similarity_score}
+              key={`${w.title}-${i}`}
+              priceLabel={PRICE_LABEL[kindOf(w)]}
+              badgeColor={sources.find((entry) => entry.source === source)?.color ?? C.secondary}
+              badge={SOURCES[source]}
+              height={250}
+              w={w}
+              footer={acquireButton(w)}
+            />
+          );
         })}
       </div>
+      {acquisitionDialog}
       {list.length > STEP && (
         <div style={{ padding: M ? '0 12px 12px' : '0 24px 16px', flexDirection: 'column', alignItems: 'center', display: 'flex', gap: 6 }}>
           <p style={{ fontSize: 12, color: C.ts, margin: 0 }}>

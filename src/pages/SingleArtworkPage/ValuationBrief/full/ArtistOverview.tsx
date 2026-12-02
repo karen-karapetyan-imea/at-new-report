@@ -6,12 +6,12 @@ import { SectionHeader, SectionBox, NoInfo, Icon } from './shared';
 import { useSourcePop } from './sourcePopContext';
 import { useM, A, C } from './util';
 
-type Props = { items: { title: string; text: string; key: string }[]; sources: OverviewSource[]; galleries: string[]; take?: string; facts?: any; };
+type Props = { items: { title: string; text: string; key: string }[]; sources: OverviewSource[]; galleries: string[]; facts?: any; };
 
 const citedIn = (t: string) => [...new Set((t.match(/\[(\d+(?:\s*,\s*\d+)*)\]/g) || []).flatMap((m) => (m.match(/\d+/g) || []).map(Number)))];
 const domainOf = (u: string) => (u.match(/^https?:\/\/(?:www\.)?([^/]+)/) || [])[1] || '';
 
-export const ArtistOverview = ({ galleries, sources, facts, items, take }: Props) => {
+export const ArtistOverview = ({ galleries, sources, facts, items }: Props) => {
   const M = useM();
   const pop = useSourcePop();
   const srcBy = Object.fromEntries(sources.map((s) => [s.n, s]));
@@ -100,7 +100,7 @@ export const ArtistOverview = ({ galleries, sources, facts, items, take }: Props
 
   return (
     <SectionBox style={{ overflow: 'hidden' }}>
-      <SectionHeader title="Artist overview" take={take} />
+      <SectionHeader title="Artist overview" />
       {(hasFacts || galleries.length > 0) && (
         <div style={{ padding: M ? '0 12px 12px' : '0 24px 16px' }}>
           <div style={{ gridTemplateColumns: M ? '1fr 1fr' : hasFacts ? (galleries.length ? '0.8fr 0.9fr 1.7fr 1.3fr' : '0.8fr 0.9fr 1.7fr') : '1fr', backgroundColor: C.card, display: 'grid' }} className="bs">

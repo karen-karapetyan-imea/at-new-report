@@ -1,13 +1,9 @@
-/**
- * The valuation brief: the summary half of the redesigned valuation page (ported from the report
- * page, 2026-11-27). A dark column holds the verdict (work, price, range against the artist's sales,
- * the signals bar, confidence, the questions); beside it four questions, each opening with its
- * findings as rows (claim, figure, the names behind it), then the evidence. Styles: vb.css, scoped to .vb.
- */
+/** The artwork overview and valuation report, with a summary of the first three questions. */
 import { ReactNode, Fragment, useState, useMemo } from 'react';
+import { CheckCircleIcon, InfoIcon, WarningCircleIcon } from '@phosphor-icons/react';
 
-import { smoothBand, smoothLine, niceTicks, pronounOf, capFirst, median, usd, num, k } from './format';
-import { type NeutralSignal, toBriefData, type Signal, imageOf } from './adapters';
+import { pronounOf, capFirst, median, usd, num, k } from './format';
+import { type NeutralSignal, toBriefData, type Signal, type SignalGroup, imageOf } from './adapters';
 import { type CropBox, CropImg } from './full/CropImg';
 import { WorkSection } from './full/WorkSection';
 import { FullReport } from './full';
@@ -21,15 +17,13 @@ import './vb.css';
 import { useSingleArtworkContext } from '/src/Contexts/SingleArtworkContext';
 import { useThemeContext } from '/src/Contexts/ThemeContext';
 
-type Kind = '' | 'against' | 'for';
-type Question = { neu: NeutralSignal[]; group: null | string; neg: Signal[]; pos: Signal[]; title: string; id: string };
+type Question = { neu: NeutralSignal[]; group: SignalGroup; neg: Signal[]; pos: Signal[]; title: string; label: string; id: string };
 type Evidence = { detail?: ReactNode; label?: ReactNode; money?: boolean; big: ReactNode };
 
 const QUESTIONS: Omit<Question, 'neg' | 'neu' | 'pos'>[] = [
-  { title: 'Is the artist established?', group: 'artist', id: 'standing' },
-  { title: 'Is the price level right?', group: 'price', id: 'level' },
-  { title: 'Is the market healthy?', group: 'market', id: 'market' },
-  { title: 'What happens next?', group: null, id: 'next' },
+  { title: 'Is the artist established?', label: 'Artist', group: 'artist', id: 'standing' },
+  { title: 'Is the price level right?', label: 'Artwork', group: 'artwork', id: 'level' },
+  { title: 'Is the market healthy?', label: 'Market', group: 'market', id: 'market' },
 ];
 const NEUTRAL_GROUP: Record<string, string> = { 'Market activity': 'market', 'Recent press': 'artist' };
 
@@ -54,35 +48,26 @@ const nameList = (names: string[], n = 3) => {
   return joined([...u.slice(0, n), ...(u.length > n ? [<span className="er-more" key="more">+{u.length - n} more</span>] : [])]);
 };
 
-const finding = (q: Question) => {
-  if (!q.group) return { t: 'Outlook, not a signal', c: 'f-even' };
-  const p = q.pos.length;
-  const n = q.neg.length;
-  if (n && p) return { t: `${p} positive · ${n} negative`, c: 'f-mixed' };
-  if (n) return { t: `${n} negative`, c: 'f-against' };
-  if (p) return { t: `${p} positive`, c: 'f-for' };
-  return { t: 'Nothing stands out', c: 'f-even' };
-};
-
 /** "Claim: detail." -> head and sub. */
 const splitClaim = (t: string) => {
   const i = t.indexOf(': ');
   return i > 0 ? { sub: capFirst(t.slice(i + 2)), head: t.slice(0, i) } : { head: t.replace(/\.$/, ''), sub: '' };
 };
 
-const Row = ({ topic, head, kind, sub, ev }: { topic?: string; ev: Evidence; head: string; sub?: string; kind: Kind; }) => (
-  <div className={`ev-row${kind ? ` r-${kind}` : ''}`}>
+const Row = ({ topic, head, sub, ev }: { topic?: string; ev: Evidence; head: string; sub?: string }) => (
+  <div className="ev-row">
     <div className="er-claim">
-      {kind && <span className="vh">{kind === 'for' ? 'Positive signal: ' : 'Negative signal: '}</span>}
       {topic && <span className="er-topic">{topic}</span>}
       <p className="er-head">{head}</p>
       {sub && <p className="er-sub">{sub}</p>}
     </div>
-    <div className={`er-fig${ev.money ? ' money' : ''}`}>
-      <b>{ev.big}</b>
-      {ev.label && <span>{ev.label}</span>}
-    </div>
-    <div className="er-detail">{ev.detail}</div>
+    {((ev.big != null && ev.big !== '') || ev.label) && (
+      <div className={`er-fig${ev.money ? ' money' : ''}`}>
+        {ev.big != null && ev.big !== '' && <b>{ev.big}</b>}
+        {ev.label && <span>{ev.label}</span>}
+      </div>
+    )}
+    {ev.detail && <div className="er-detail">{ev.detail}</div>}
   </div>
 );
 
@@ -110,41 +95,18 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
   const PR = pronounOf(data.pronoun);
   const pe = d.priceEstimate || {};
   const mi = d.marketIntelligence || {};
-  const mc = mi.artistMarketContext || {};
   const api = d.artistPerformanceIndex || {};
   const sa = d.similarArtworksSameArtist || {};
   const sx = d.similarArtistArtworks || {};
   const { positive: pos, neutral: neu, risks: neg } = data.signals;
 
-  // the artist's sales: auction results, then the listed works among the comparables (listings count as sales)
-  const sales: { d: string; h: string; t: string; p: number }[] = ((sa.auctionResults?.auction_results as any[]) || [])
-    .map((r) => ({ p: Number(r.sold_price), h: r.auction_house, d: r.date_sold, t: r.title }))
-    .filter((r) => r.p > 0)
-    .sort((a, b) => String(b.d).localeCompare(String(a.d)))
-    .slice(0, 24);
-  const nAuc = sales.length;
-  const seen = new Set(sales.map((s) => String(s.t || '').toLowerCase()));
-  [...((sa.comparables as any[]) || []), ...((sa.marketplace_comparables as any[]) || [])].forEach((w) => {
-    if (w.source !== 'Marketplace' && w.source !== 'Gallery') return;
-    const title = String(w.title || '').toLowerCase();
-    const price = Number(String(w.price || '').replace(/[^0-9.]/g, ''));
-    if (!price || seen.has(title)) return;
-    seen.add(title);
-    sales.push({ d: `listed${w.crawl_date ? ` ${String(w.crawl_date).slice(0, 4)}` : ''}`, h: w.source_name || 'marketplace', t: w.title, p: price });
-  });
-  const nMkt = sales.length - nAuc;
-
-  // the questions and the signals under each (Standing is argued with the artist)
+  // The signals use the same categories as the full valuation.
   const qs: Question[] = QUESTIONS.map((q) => ({
     ...q,
     neu: neu.filter((s) => NEUTRAL_GROUP[s.topic] === q.group),
     neg: neg.filter((s) => s.group === q.group),
     pos: pos.filter((s) => s.group === q.group),
   }));
-  (['pos', 'neg'] as const).forEach((side) => {
-    const i = qs[2][side].findIndex((s) => s.topic === 'Standing');
-    if (i >= 0) qs[0][side].unshift(...qs[2][side].splice(i, 1));
-  });
 
   // the evidence behind each kind of finding
   const ex = d.exhibitions || { summary: { byPrestige: {} }, exhibitionsCount: 0, items: [] };
@@ -251,18 +213,36 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
     Volatility: () => ({ label: 'price spread, last 3 years, size-adjusted', big: api.volatility_label }),
   };
 
-  const sigRow = (s: Signal, kind: Kind) => {
+  const sigRow = (s: Signal, index: number) => {
     const h = splitClaim(s.text);
     const ev = (EVIDENCE[s.topic] || (() => ({ big: s.figure || '' })))(s);
-    return <Row key={`${kind}-${s.topic}-${s.text}`} topic={s.topic} head={h.head} kind={kind} sub={h.sub} ev={ev} />;
+    return <Row key={`${s.topic}-${index}`} topic={s.topic} head={h.head} sub={h.sub} ev={ev} />;
   };
 
-  const groupFor = (id: string) => ({ standing: 'artist', market: 'market', level: 'level', next: 'next' })[id];
+  const signalGroups = (q: Question) => (
+    <>
+      {q.pos.length > 0 && (
+        <div className="signal-group signal-positive">
+          <h4><CheckCircleIcon aria-hidden="true" size={17} /> Positive signals <span>{q.pos.length}</span></h4>
+          {q.pos.map(sigRow)}
+        </div>
+      )}
+      {q.neg.length > 0 && (
+        <div className="signal-group signal-risk">
+          <h4><WarningCircleIcon aria-hidden="true" size={17} /> Potential risks <span>{q.neg.length}</span></h4>
+          {q.neg.map(sigRow)}
+        </div>
+      )}
+      {!q.pos.length && !q.neg.length && <p className="signal-empty">No signals recorded for this section.</p>}
+    </>
+  );
+
+  const groupFor = (id: string) => ({ standing: 'artist', market: 'market', level: 'level' })[id];
   const Foot = ({ label, id }: { label: string; id: string }) => (
     <div className="ev-foot">
       <div className="apx-links">
         <a onClick={(e) => goTo(e, `g-${groupFor(id)}`)} href={`#g-${groupFor(id)}`}>
-          The full evidence · {label} ↓
+          The full evidence · {label} ↑
         </a>
       </div>
     </div>
@@ -330,75 +310,10 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
     </div>
   ) : null;
 
-  // ten-year outlook
-  const cd: any[] = d.pricePrediction?.chartData || [];
-  const outlook = (() => {
-    if (cd.length < 2) return null;
-    const at = (n: number) => cd[Math.min(n, cd.length - 1)];
-    const OW = 640;
-    const OH = 170;
-    const oL = 52;
-    const oB = 24;
-    const oT = 10;
-    const lo = Math.min(...cd.map((r) => r.conservative)) * 0.92;
-    const hi = Math.max(...cd.map((r) => r.optimistic)) * 1.05;
-    const ox = (i: number) => oL + (i * (OW - oL - 8)) / (cd.length - 1);
-    const oy = (v: number) => oT + ((hi - v) * (OH - oT - oB)) / (hi - lo);
-    return (
-      <div className="evidence">
-        <p className="ev-title">Projected over ten years</p>
-        <div className="chart">
-          <svg aria-label={`Price outlook to ${cd[cd.length - 1].label}`} viewBox={`0 0 ${OW} ${OH}`} role="img">
-            {niceTicks(lo, hi, 3).map((v) => (
-              <g key={v}>
-                <text fill="var(--muted)" textAnchor="end" y={oy(v) + 4} fontSize="11" x={oL - 8}>
-                  {k(v)}
-                </text>
-                <line stroke="var(--rule)" strokeOpacity={0.7} x2={OW - 8} y1={oy(v)} y2={oy(v)} x1={oL} />
-              </g>
-            ))}
-            <path
-              d={smoothBand(
-                cd.map((r, i) => [ox(i), oy(r.optimistic)] as [number, number]),
-                cd.map((r, i) => [ox(i), oy(r.conservative)] as [number, number]),
-              )}
-              fill="color-mix(in srgb,var(--price) 18%,transparent)"
-            />
-            <path d={smoothLine(cd.map((r, i) => [ox(i), oy(r.optimal)] as [number, number]))} stroke="var(--price)" strokeLinecap="round" strokeWidth="2.5" fill="none" />
-            {cd.map((r, i) =>
-              i % 2 === 0 ? (
-                <text textAnchor="middle" fill="var(--muted)" key={r.label} fontSize="11" y={OH - 4} x={ox(i)}>
-                  {r.label}
-                </text>
-              ) : null,
-            )}
-          </svg>
-        </div>
-        <div style={{ marginTop: 14 }} className="figs">
-          {[2, 5, 10].map((n) => (
-            <div className="fig money" key={n}>
-              <b>{k(at(n).optimal)}</b>
-              <span>
-                in {n} years · range {k(at(n).conservative)}–{k(at(n).optimistic)}
-              </span>
-            </div>
-          ))}
-        </div>
-        {d.pricePrediction?.disclaimer && (
-          <p style={{ font: '400 14px/1.6 var(--serif)', color: 'var(--muted)', maxWidth: '66ch', margin: 0 }}>{d.pricePrediction.disclaimer}</p>
-        )}
-      </div>
-    );
-  })();
-
   const galleries: any[] = reps.length ? reps : data.marketChannels.galleries || [];
   const cards: Record<string, (q: Question) => ReactNode> = {
     level: (q) => (
       <>
-        <div className="ev-rows">
-          {q.pos.map((s) => sigRow(s, 'for'))}
-          {q.neg.map((s) => sigRow(s, 'against'))}
-        </div>
         {(comps.length > 0 || others.length > 0) && (
           <div className="ev-extra">
             <div className="pair">
@@ -429,26 +344,25 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
     ),
     market: (q) => (
       <>
-        <div className="ev-rows">
-          {q.pos.map((s) => sigRow(s, 'for'))}
-          {q.neg.map((s) => sigRow(s, 'against'))}
-          <Row
-            ev={{
-              detail:
-                mi.local_ami != null
-                  ? `Home market, ${mi.local_ami_country || ''}: ${mi.local_ami}/100, ${String(mi.local_ami_label || '').toLowerCase()}`
-                  : '',
-              big: (
-                <>
-                  {mi.ami}
-                  <small>/100</small>
-                </>
-              ),
-              label: mi.ami_label,
-            }}
-            head="Market index"
-            kind=""
-          />
+        <div className="ev-context">
+          {mi.ami != null && (
+            <Row
+              ev={{
+                detail:
+                  mi.local_ami != null
+                    ? `Home market, ${mi.local_ami_country || ''}: ${mi.local_ami}/100, ${String(mi.local_ami_label || '').toLowerCase()}`
+                    : '',
+                big: (
+                  <>
+                    {mi.ami}
+                    <small>/100</small>
+                  </>
+                ),
+                label: mi.ami_label,
+              }}
+              head="Market index"
+            />
+          )}
           {![...q.pos, ...q.neg].some((x) => x.topic === 'Market activity') && api.sales_velocity ? (
             <Row
               ev={{
@@ -458,7 +372,6 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
                 big: api.sales_velocity,
               }}
               head="Liquidity"
-              kind=""
             />
           ) : null}
         </div>
@@ -469,10 +382,8 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
     ),
     standing: (q) => (
       <>
-        <div className="ev-rows">
-          {q.pos.map((s) => sigRow(s, 'for'))}
-          {q.neg.map((s) => sigRow(s, 'against'))}
-          {galleries.length > 0 && (
+        {galleries.length > 0 && (
+          <div className="ev-context">
             <Row
               ev={{
                 label: reps.length
@@ -482,44 +393,58 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
                 big: galleries.length,
               }}
               head={reps.length ? 'Gallery representation' : 'Galleries'}
-              kind=""
             />
-          )}
-        </div>
+          </div>
+        )}
         {also(q)}
         <Foot label="Overview, Exhibitions, Press, Market channels, Social" id="standing" />
       </>
     ),
-    next: () => outlook,
   };
 
   const pending = pos.length + neg.length;
-
-  // the verdict column's strip: the estimate and its range against the sales, on a log scale
-  const low = Number(pe.low_usd) || 0;
-  const high = Number(pe.high_usd) || 0;
-  const estimate = Number(pe._estimated_value_raw) || 0;
-  const stripLo = Math.min(low || estimate, ...sales.map((s) => s.p)) * 0.8;
-  const stripHi = Math.max(high || estimate, ...sales.map((s) => s.p)) * 1.25;
-  const W = 320;
-  const H = 74;
-  const sxp = (v: number) => 8 + ((Math.log(v) - Math.log(stripLo)) / (Math.log(stripHi) - Math.log(stripLo))) * (W - 16);
-  const canStrip = stripLo > 0 && stripHi > stripLo && estimate > 0;
-  const segs = [...pos.map(() => 'var(--for)'), ...neg.map(() => 'var(--against)'), ...neu.map(() => 'var(--even)')];
 
   const title = art?.title || d.inputTitle || 'Untitled';
   const image = art?.s3Url || '';
   const { description, reasoning } = d.artworkDescription || {};
   const hasDescription = Boolean(description || reasoning);
-  const dims = d.inputDimensions?.width && d.inputDimensions?.height ? `${d.inputDimensions.width} × ${d.inputDimensions.height} cm` : art?.size ? `${art.size}${art.sizeUnit ? ` ${art.sizeUnit}` : ''}` : '';
-  const byline = [d.artist, d.inputYear || art?.year, dims].filter(Boolean).join(' · ');
-
   function goTo(e: React.MouseEvent, id: string) {
-    const target = document.getElementById(id) || document.getElementById('full-start');
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    const target = document.getElementById(id);
     if (!target) return;
     e.preventDefault();
     target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }
+
+  const summary = (
+    <section aria-labelledby="vb-summary-title" className="valuation-summary" id="vb-top">
+      <header className="grp-h">
+        <h2 id="vb-summary-title">Valuation summary</h2>
+        <p className="summary-findings">
+          {pending} {pending === 1 ? 'signal' : 'signals'} · {pos.length} positive, {neg.length} {neg.length === 1 ? 'risk' : 'risks'}
+        </p>
+      </header>
+      <div className="summary-questions">
+        {qs.map((q) => (
+          <section aria-labelledby={`${q.id}-h`} className="q" key={q.id} id={q.id}>
+            <header className="q-head">
+              <h3 id={`${q.id}-h`}>{q.label}</h3>
+              <p>{q.title}</p>
+            </header>
+            {signalGroups(q)}
+            {cards[q.id](q)}
+          </section>
+        ))}
+      </div>
+      <div className="signal-note">
+        <InfoIcon aria-hidden="true" size={19} />
+        <div>
+          <h3>Valuation assumptions</h3>
+          <p>The valuation assumes the artwork is authentic and free of material title or provenance issues. ArtyTraders Verification Services can assess authenticity, provenance, and ownership separately.</p>
+        </div>
+      </div>
+    </section>
+  );
 
   return (
     <div data-vb-theme={colorMode === 'light' ? 'light' : 'dark'} data-vb-font={reportFont} className="vb">
@@ -539,128 +464,7 @@ export const ValuationBrief = ({ tracking }: { tracking?: Tracking }) => {
           <LiveTracking trackingSessionData={tracking ?? null} isUnknownArtist={false} />
         </div>
       </div>
-      <div className="wrap" id="vb-top">
-        <aside className="verdict">
-          <div className="verdict-in">
-            <p className="eyebrow">Valuation brief · {new Date().toLocaleDateString('en-GB', { year: 'numeric', day: 'numeric', month: 'long' })}</p>
-            <div className="work">
-              {image && <CropImg style={{ boxShadow: '0 0 0 1px var(--vl1)', borderRadius: 2, flex: 'none', height: 88, width: 88 }} alt={`${title} by ${d.artist}`} crop={d.inputImageCrop} src={image} fit="cover" />}
-              <div>
-                <h1>
-                  <i>{title}</i>
-                </h1>
-                <p>{byline}</p>
-              </div>
-            </div>
-            <p className="eyebrow">Estimated market value</p>
-            <p className="price">{pe.estimated_value}</p>
-            {low > 0 && high > 0 && (
-              <p className="range">
-                most likely {usd(low)} – {usd(high)}
-              </p>
-            )}
-            {canStrip && (
-              <div className="strip">
-                <svg aria-label={`The estimate and its range against the artist's ${sales.length} latest sales`} viewBox={`0 0 ${W} ${H}`} role="img">
-                  {low > 0 && high > 0 && (
-                    <rect fill="color-mix(in srgb,var(--verdict-price) 18%,transparent)" width={sxp(high) - sxp(low)} x={sxp(low)} height="34" rx="17" y="14" />
-                  )}
-                  {sales.map((s, i) => (
-                    <circle fill="var(--verdict-ink)" key={`${s.t}-${i}`} fillOpacity={0.35} cx={sxp(s.p)} cy="31" r="3">
-                      <title>{`${s.t} · ${s.h} · ${usd(s.p)} · ${s.d}`}</title>
-                    </circle>
-                  ))}
-                  <circle fill="var(--verdict-price)" cx={sxp(estimate)} cy="31" r="6" />
-                  {[1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8]
-                    .filter((v) => v > stripLo * 1.15 && v < stripHi / 1.15)
-                    .map((v) => (
-                      <text fontFamily="DM Mono,monospace" fill="var(--verdict-muted)" textAnchor="middle" fontSize="10" x={sxp(v)} key={v} y="70">
-                        {k(v)}
-                      </text>
-                    ))}
-                </svg>
-              </div>
-            )}
-            <p className="strip-note">
-              {sales.length
-                ? `Among ${PR.p} ${sales.length} latest ${nAuc && nMkt ? 'auction and marketplace sales' : nMkt ? 'marketplace sales' : 'auction sales'} (dots).`
-                : 'The estimate and its most likely range; no sales by the artist are on record.'}
-            </p>
-            <div className="balance">
-              <p className="eyebrow">Signals</p>
-              <div className="bal-row" aria-hidden="true">
-                {segs.map((c, i) => (
-                  <span style={{ animationDelay: `${0.3 + i * 0.06}s`, background: c, flex: 1 }} key={i} />
-                ))}
-              </div>
-              <div className="bal-legend">
-                <span>
-                  <b>{pos.length}</b>positive
-                </span>
-                <span>
-                  <b>{neg.length}</b>negative
-                </span>
-                {neu.length > 0 && (
-                  <span>
-                    <b>{neu.length}</b>neutral
-                  </span>
-                )}
-              </div>
-            </div>
-            <p className="conf">
-              {pe.confidence_score != null && (
-                <>
-                  At confidence <b>{pe.confidence_score}%</b>.{' '}
-                </>
-              )}
-              {mc.career_stage ? `${mc.career_stage} market.` : ''}
-            </p>
-            <nav aria-label="The four questions">
-              <ul className="to-q">
-                {qs.map((q, i) => (
-                  <li key={q.id}>
-                    <a onClick={(e) => goTo(e, q.id)} href={`#${q.id}`}>
-                      <span>
-                        {i + 1}. {q.title}
-                      </span>
-                      <span>{finding(q).t}</span>
-                    </a>
-                  </li>
-                ))}
-                <li>
-                  <a onClick={(e) => goTo(e, 'full-start')} href="#full-start">
-                    <span>The full valuation</span>
-                    <span>sections ↓</span>
-                  </a>
-                </li>
-              </ul>
-            </nav>
-          </div>
-        </aside>
-        <main className="argue">
-          <header className="lede">
-            <p className="eyebrow">Valuation summary</p>
-            <h2>
-              {pending} signal{pending === 1 ? ' tests' : 's test'} the price: {pos.length} positive, {neg.length} negative.
-            </h2>
-            <p>Each question opens with what the report found, then shows the evidence.</p>
-          </header>
-          {qs.map((q, i) => {
-            const f = finding(q);
-            return (
-              <section aria-labelledby={`${q.id}-h`} className="q" key={q.id} id={q.id}>
-                <div className="q-head">
-                  <span className="q-num">{i + 1}</span>
-                  <h3 id={`${q.id}-h`}>{q.title}</h3>
-                  <span className={`finding ${f.c}`}>{f.t}</span>
-                </div>
-                {cards[q.id](q)}
-              </section>
-            );
-          })}
-        </main>
-      </div>
-      <FullReport possessive={PR.p} image={image} data={data} d={d} />
+      <FullReport summary={summary} possessive={PR.p} image={image} data={data} d={d} />
     </div>
   );
 };

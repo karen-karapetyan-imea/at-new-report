@@ -5,10 +5,12 @@
  */
 import { num } from './format';
 
+export type SignalGroup = 'artist' | 'artwork' | 'market';
+
 export type Signal = {
   figure: null | string;
   section: number;
-  group: string;
+  group: SignalGroup;
   topic: string;
   text: string;
 };
@@ -229,9 +231,9 @@ const riskReasonsOf = (d: any) => {
 };
 
 // ---------------------------------------------------------------- signals: topic, question and figure for each sentence
-const TOPICS: [RegExp, string, string, number, null | RegExp][] = [
+const TOPICS: [RegExp, string, SignalGroup, number, null | RegExp][] = [
   [/^More than one artist may be named/, 'Identity', 'artist', 2, null],
-  [/^The estimate is (above|within)/, 'Price precedent', 'price', 9, /\d+%/],
+  [/^The estimate is (above|within)/, 'Price precedent', 'artwork', 9, /\d+%/],
   [
     /^(The artist sells often at auction|Few auction sales|Thin market|No auction or marketplace sales|\d+ works by the artist (have sold|are sold or offered) on)/,
     'Market activity',
@@ -240,12 +242,17 @@ const TOPICS: [RegExp, string, string, number, null | RegExp][] = [
     /about [\d.,]+(?: works)? a year|\d+ works/,
   ],
   [/^Auction prices/, 'Price trend', 'market', 9, /\d+% (?:below|a year)/],
-  [/^([A-Z][\w -]+ (market|reputation):|Early-career artist)/, 'Standing', 'market', 9, /over \$[\d.]+[MK]?|\d+\/100/],
-  [/^(Museum collections hold|No museum collection)/, 'Museums', 'artist', 9, null],
+  [/^([A-Z][\w -]+ (market|reputation):|Early-career artist|Established career)/, 'Standing', 'artist', 9, /over \$[\d.]+[MK]?|\d+\/100/],
+  [/^(Museum collections hold|Museum holdings|No museum collection)/, 'Museums', 'artist', 9, null],
   [/^Shown at/, 'Exhibitions', 'artist', 4, /\d+ major exhibitions/],
   [/^(Covered by recognised press|No press coverage)/, 'Press', 'artist', 5, /\d+ of the \d+/],
   [/^The artist is in the press now/, 'Recent press', 'artist', 5, /\d+ of the \d+/],
   [/^The artist's auction prices/, 'Volatility', 'market', 11, /(?:low|high) spread/],
+  [/^(Strong comparable data|Insufficient comparable data)/i, 'Comparable sales', 'artwork', 9, null],
+  [/^Higher price tier/i, 'Price tier', 'artwork', 9, null],
+  [/^(No social media presence|Limited social media presence)/i, 'Social presence', 'artist', 7, null],
+  [/^Scholarly attention/i, 'Critical coverage', 'artist', 5, null],
+  [/^High price volatility/i, 'Volatility', 'market', 11, null],
 ];
 
 const structure = (raw: any): Signal => {
@@ -258,8 +265,8 @@ const structure = (raw: any): Signal => {
 
 const signalsOf = (d: any, articles: any[]) => {
   const ms = d.marketSignal || {};
-  const positive = ((ms.positive_signals as any[]) || []).map(structure);
-  const risks = ((ms.potential_risks as any[]) || []).map(structure);
+  const positive = ((ms.positive_signals as any[]) || []).map(structure).filter((signal) => signal.text.trim());
+  const risks = ((ms.potential_risks as any[]) || []).map(structure).filter((signal) => signal.text.trim());
   const fired = new Set([...positive, ...risks].map((s) => s.topic));
   const neutral: NeutralSignal[] = [];
   const amc = d.marketIntelligence?.artistMarketContext || {};
